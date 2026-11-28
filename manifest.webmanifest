@@ -1,0 +1,15 @@
+{
+  "name": "Konika Music Academy",
+  "short_name": "KMA",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050817",
+  "theme_color": "#050817",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
