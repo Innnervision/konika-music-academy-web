@@ -683,7 +683,7 @@
           wt += 0.055;
           const w = wc.width, h = wc.height;
           wctx.clearRect(0, 0, w, h);
-          const active = droneOn || document.querySelector(".swara-btn.active") || talaTimer;
+          const active = Boolean(typeof droneNodes !== "undefined" && droneNodes) || document.querySelector(".swara-btn.active") || talaTimer;
           const amp = active ? 16 : 5;
           wctx.lineWidth = 2;
           wctx.strokeStyle = active ? "#f5c842" : "rgba(212,163,90,0.45)";
