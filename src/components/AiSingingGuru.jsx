@@ -147,7 +147,7 @@ export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bp
 
   const vocalRange = classifyVocalRange(rangeStats.minHz, rangeStats.maxHz)
   const coachingText = generateRiyazRecommendation({
-    avgAccuracy: avgAccuracy || 86,
+    avgAccuracy: samples.length > 0 ? avgAccuracy : 0,
     avgCents,
     ragaId,
     bpm,
@@ -158,7 +158,7 @@ export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bp
     const entry = {
       date: new Date().toLocaleDateString(),
       raga: (RAGAS.find((r) => r.id === ragaId) || RAGAS[0]).name,
-      accuracy: avgAccuracy || 85,
+      accuracy: samples.length > 0 ? avgAccuracy : 0,
       range: vocalRange.category,
     }
     const next = [entry, ...savedHistory].slice(0, 6)
