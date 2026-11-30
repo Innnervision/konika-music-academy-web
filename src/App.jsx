@@ -41,6 +41,7 @@ export default function App() {
             type="button"
             className="kma-menu-toggle"
             aria-label="Toggle Navigation"
+            aria-expanded={menuOpen}
             onClick={() => setMenuOpen((o) => !o)}
           >
             ☰
