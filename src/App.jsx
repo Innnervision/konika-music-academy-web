@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import PersistentSkybox360 from './components/PersistentSkybox360'
 import SaraswatiSanctum3D from './components/SaraswatiSanctum3D'
 import AiSingingGuru from './components/AiSingingGuru'
 import VirtualRiyazStudio from './components/VirtualRiyazStudio'
@@ -26,7 +27,9 @@ export default function App() {
   }
 
   return (
-    <div className="kma-app-root">
+    <div className="kma-app-root" style={{ position: 'relative' }}>
+      <PersistentSkybox360 enabled={tierKey !== 'calm'} />
+      <div style={{ position: 'relative', zIndex: 2 }}>
       <header className="kma-nav">
         <div className="kma-wrap kma-nav-inner">
           <a href="#top" className="kma-brand">
@@ -111,6 +114,7 @@ export default function App() {
           </div>
         </div>
       </footer>
+      </div>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useRef, useMemo, useState, useEffect, Suspense } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Stars, Sparkles } from '@react-three/drei'
+import { Stars, Sparkles, OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
 import { GRAPHICS_TIERS } from '../utils/graphicsTier'
 import { audioSynth } from '../utils/audioSynth'
@@ -76,6 +76,64 @@ const SMOKE_FRAG = /* glsl */ `
     gl_FragColor = vec4(col, plume * n * fade * 0.34);
   }
 `
+
+const SKYBOX_360_VERT = /* glsl */ `
+  varying vec3 vDir;
+  void main() {
+    vDir = normalize(position);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+
+const SKYBOX_360_FRAG = /* glsl */ `
+  uniform float uTime;
+  uniform float uEnergy;
+  varying vec3 vDir;
+  float hash3(vec3 p) {
+    p = fract(p * 0.3183099 + 0.1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+  void main() {
+    vec3 d = normalize(vDir);
+    float phi = atan(d.z, d.x);
+    float elev = d.y;
+
+    vec3 deepPurple = vec3(0.09, 0.03, 0.19);
+    vec3 lotusGlow = vec3(0.42, 0.12, 0.34);
+    vec3 pearlGold = vec3(0.48, 0.33, 0.14);
+
+    vec3 col = mix(pearlGold, lotusGlow, smoothstep(-0.18, 0.32, elev));
+    col = mix(col, deepPurple, smoothstep(0.28, 0.9, elev));
+
+    float lotusDome = sin(phi * 16.0 + uTime * 0.2) * cos(elev * 12.0 - uTime * 0.14);
+    float goldRings = smoothstep(0.87, 0.98, abs(sin(elev * 16.0 + uTime * 0.12)));
+    col += vec3(1.0, 0.85, 0.45) * max(0.0, lotusDome) * (0.1 + uEnergy * 0.15) * smoothstep(-0.2, 0.75, elev);
+    col += vec3(0.98, 0.56, 0.78) * goldRings * 0.09 * smoothstep(0.1, 0.9, elev);
+
+    vec3 cell = floor(d * 92.0);
+    float s = hash3(cell);
+    float star = step(0.988, s) * (0.65 + 0.35 * sin(uTime * 2.8 + s * 45.0));
+    col += vec3(1.0, 0.96, 0.84) * star;
+    gl_FragColor = vec4(col, 1.0);
+  }
+`
+
+function SaraswatiSkybox360() {
+  const meshRef = useRef()
+  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uEnergy: { value: 0 } }), [])
+  useFrame(({ clock }) => {
+    uniforms.uTime.value = clock.elapsedTime
+    uniforms.uEnergy.value = THREE.MathUtils.lerp(uniforms.uEnergy.value, audioSynth.getAudioEnergy(), 0.15)
+    if (meshRef.current) meshRef.current.rotation.y = clock.elapsedTime * 0.025
+  })
+  return (
+    <mesh ref={meshRef}>
+      <sphereGeometry args={[34, 48, 32]} />
+      <shaderMaterial vertexShader={SKYBOX_360_VERT} fragmentShader={SKYBOX_360_FRAG} uniforms={uniforms} side={THREE.BackSide} depthWrite={false} />
+    </mesh>
+  )
+}
 
 function DivineAura() {
   const uniforms = useMemo(() => ({ uTime: { value: 0 }, uEnergy: { value: 0 } }), [])
@@ -313,7 +371,14 @@ export default function SaraswatiSanctum3D({ lang, capabilities, tierKey, onChan
   const t = COPY[lang] || COPY.en
   const preset = GRAPHICS_TIERS[tierKey] || GRAPHICS_TIERS.balanced
   const [showIntro, setShowIntro] = useState(!capabilities?.reducedMotion)
+  const [skybox360, setSkybox360] = useState(true)
   const [vrMsg, setVrMsg] = useState('')
+  const ringPillars = useMemo(() => {
+    return Array.from({ length: 8 }, (_, i) => {
+      const ang = (i / 8) * Math.PI * 2 + Math.PI / 8
+      return [Math.cos(ang) * 7.2, 0, Math.sin(ang) * 7.2 - 1.0]
+    })
+  }, [])
   const mouseRef = useRef({ x: 0, y: 0 })
   const glRef = useRef(null)
 
@@ -388,30 +453,37 @@ export default function SaraswatiSanctum3D({ lang, capabilities, tierKey, onChan
             onCreated={({ gl }) => { gl.xr.enabled = true; glRef.current = gl }}
           >
             <color attach="background" args={['#12071f']} />
-            <fog attach="fog" args={['#1a0a2e', 6, 22]} />
-            <ambientLight intensity={0.5} color="#fde8ff" />
-            <directionalLight position={[0, 6, 4]} intensity={1.1} color="#fde68a" />
-            <pointLight position={[0, 2.8, -2.2]} intensity={2.2} color="#f5c842" distance={15} decay={2} />
+            <fog attach="fog" args={['#1a0a2e', 9, 38]} />
+            <ambientLight intensity={0.55} color="#fde8ff" />
+            <directionalLight position={[0, 6, 4]} intensity={1.15} color="#fde68a" />
+            <pointLight position={[0, 2.8, -2.2]} intensity={2.4} color="#f5c842" distance={16} decay={2} />
             <Suspense fallback={null}>
-              <Stars radius={45} depth={30} count={preset.particles * 7} factor={2.5} saturation={0.5} fade speed={0.35} />
+              <SaraswatiSkybox360 />
+              <Stars radius={30} depth={22} count={preset.particles * 7} factor={2.5} saturation={0.5} fade speed={0.35} />
               <SaraswatiBackdrop />
               <DivineAura />
-              <MarblePillar position={[-4.5, 0, -1.6]} />
-              <MarblePillar position={[4.5, 0, -1.6]} />
+              {ringPillars.map((pos, idx) => (
+                <MarblePillar key={idx} position={pos} />
+              ))}
               <SacredVeenaSculpture />
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.02, -0.5]}>
-                <planeGeometry args={[22, 16]} />
-                <meshPhysicalMaterial color="#1f1133" metalness={0.3} roughness={0.14} clearcoat={0.95} clearcoatRoughness={0.12} />
+                <circleGeometry args={[18, 48]} />
+                <meshPhysicalMaterial color="#1f1133" metalness={0.32} roughness={0.14} clearcoat={0.95} clearcoatRoughness={0.12} />
               </mesh>
               <SacredDiya position={[-2.9, -2.0, 0.5]} seed={0.5} withLight />
               <SacredDiya position={[2.9, -2.0, 0.5]} seed={2.2} withLight />
               <SacredDiya position={[-1.5, -2.0, -1.5]} seed={3.7} />
               <SacredDiya position={[1.5, -2.0, -1.5]} seed={5.1} />
+              <SacredDiya position={[0, -2.0, 4.6]} seed={6.4} />
               {preset.smoke >= 1 && <IncensePlume position={[-2.8, 0.25, 0.1]} seed={1.1} />}
               {preset.smoke >= 2 && <IncensePlume position={[2.8, 0.25, 0.1]} seed={2.9} />}
               <LotusPetals count={preset.petals} />
-              {preset.particles > 0 && <Sparkles count={preset.particles} scale={[11, 6, 8]} size={2.2} speed={0.35} opacity={0.8} color="#fde68a" />}
-              <CameraMotion mouseRef={mouseRef} />
+              {preset.particles > 0 && <Sparkles count={preset.particles} scale={[14, 7, 14]} size={2.2} speed={0.35} opacity={0.82} color="#fde68a" />}
+              {skybox360 ? (
+                <OrbitControls enableZoom={false} enablePan={false} autoRotate autoRotateSpeed={0.55} maxPolarAngle={Math.PI * 0.62} minPolarAngle={Math.PI * 0.28} />
+              ) : (
+                <CameraMotion mouseRef={mouseRef} />
+              )}
             </Suspense>
           </Canvas>
         ) : (
@@ -443,6 +515,9 @@ export default function SaraswatiSanctum3D({ lang, capabilities, tierKey, onChan
             <option key={k} value={k} style={{ background: '#1a0a2e', color: '#fff8e7' }}>⚡ {v.label}</option>
           ))}
         </select>
+        <button type="button" className={`kma-chip ${skybox360 ? 'active' : ''}`} onClick={() => setSkybox360((v) => !v)}>
+          🌐 {skybox360 ? '360° Skybox: Active (Drag)' : '360° Skybox: Fixed'}
+        </button>
         <button type="button" className="kma-chip" onClick={enterVR}>
           🥽 {t.vr}
         </button>
