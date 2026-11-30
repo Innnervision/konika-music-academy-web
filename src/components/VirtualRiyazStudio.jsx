@@ -124,7 +124,7 @@ export default function VirtualRiyazStudio({ lang, tonicSa, ragaId, onChangeRaga
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 12 }}>
-              <select value={taalId} onChange={(e) => { setTaalId(e.target.value); if (taalPlaying) toggleTaal() }} className="kma-select-inline">
+              <select value={taalId} onChange={(e) => { setTaalId(e.target.value); if (taalPlaying) toggleTaal() }} className="kma-select-inline" aria-label="Select Taal rhythm pattern">
                 {TAALS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
               <label style={{ fontSize: '0.82rem', color: '#fde68a', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -173,7 +173,7 @@ export default function VirtualRiyazStudio({ lang, tonicSa, ragaId, onChangeRaga
           <div className="kma-card">
             <h3 className="kma-h3">🎼 Raga Practice &amp; 🎙️ Local Voice Recorder</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '10px 0 12px' }}>
-              <select value={ragaId} onChange={(e) => onChangeRaga(e.target.value)} className="kma-select-inline">
+              <select value={ragaId} onChange={(e) => onChangeRaga(e.target.value)} className="kma-select-inline" aria-label="Select Raga scale for practice">
                 {RAGAS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
               <button type="button" className="kma-chip" onClick={playRagaScale}>
