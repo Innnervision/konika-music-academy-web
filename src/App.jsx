@@ -5,6 +5,7 @@ import AiSingingGuru from './components/AiSingingGuru'
 import VirtualRiyazStudio from './components/VirtualRiyazStudio'
 import VirtualConcertHall3D from './components/VirtualConcertHall3D'
 import MusicAcademyHub from './components/MusicAcademyHub'
+import SangeetGuruBot3D from './components/SangeetGuruBot3D'
 import { detectGraphicsCapabilities } from './utils/graphicsTier'
 
 const VALID_THEMES = ['ultra', 'dark', 'light']
@@ -165,6 +166,7 @@ export default function App() {
           </div>
         </div>
       </footer>
+      <SangeetGuruBot3D lang={lang} />
       </div>
     </div>
   )
