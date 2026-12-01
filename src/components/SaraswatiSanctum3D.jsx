@@ -77,60 +77,58 @@ const SMOKE_FRAG = /* glsl */ `
   }
 `
 
-const SKYBOX_360_VERT = /* glsl */ `
-  varying vec3 vDir;
-  void main() {
-    vDir = normalize(position);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`
+const SANCTUM_SKYBOX_URLS = {
+  ultra: '/skyboxes/skybox-ultra.webp',
+  dark: '/skyboxes/skybox-dark.webp',
+  light: '/skyboxes/skybox-light.webp',
+}
 
-const SKYBOX_360_FRAG = /* glsl */ `
-  uniform float uTime;
-  uniform float uEnergy;
-  varying vec3 vDir;
-  float hash3(vec3 p) {
-    p = fract(p * 0.3183099 + 0.1);
-    p *= 17.0;
-    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-  }
-  void main() {
-    vec3 d = normalize(vDir);
-    float phi = atan(d.z, d.x);
-    float elev = d.y;
-
-    vec3 deepPurple = vec3(0.09, 0.03, 0.19);
-    vec3 lotusGlow = vec3(0.42, 0.12, 0.34);
-    vec3 pearlGold = vec3(0.48, 0.33, 0.14);
-
-    vec3 col = mix(pearlGold, lotusGlow, smoothstep(-0.18, 0.32, elev));
-    col = mix(col, deepPurple, smoothstep(0.28, 0.9, elev));
-
-    float lotusDome = sin(phi * 16.0 + uTime * 0.2) * cos(elev * 12.0 - uTime * 0.14);
-    float goldRings = smoothstep(0.87, 0.98, abs(sin(elev * 16.0 + uTime * 0.12)));
-    col += vec3(1.0, 0.85, 0.45) * max(0.0, lotusDome) * (0.1 + uEnergy * 0.15) * smoothstep(-0.2, 0.75, elev);
-    col += vec3(0.98, 0.56, 0.78) * goldRings * 0.09 * smoothstep(0.1, 0.9, elev);
-
-    vec3 cell = floor(d * 92.0);
-    float s = hash3(cell);
-    float star = step(0.988, s) * (0.65 + 0.35 * sin(uTime * 2.8 + s * 45.0));
-    col += vec3(1.0, 0.96, 0.84) * star;
-    gl_FragColor = vec4(col, 1.0);
-  }
-`
-
-function SaraswatiSkybox360() {
+function SaraswatiSkybox360({ theme = 'ultra' }) {
   const meshRef = useRef()
-  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uEnergy: { value: 0 } }), [])
+  const [texture, setTexture] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    const loader = new THREE.TextureLoader()
+    const url = SANCTUM_SKYBOX_URLS[theme] || SANCTUM_SKYBOX_URLS.ultra
+    loader.load(
+      url,
+      (loaded) => {
+        if (!active) {
+          loaded.dispose()
+          return
+        }
+        loaded.colorSpace = THREE.SRGBColorSpace
+        loaded.wrapS = THREE.RepeatWrapping
+        loaded.wrapT = THREE.ClampToEdgeWrapping
+        loaded.minFilter = THREE.LinearFilter
+        loaded.magFilter = THREE.LinearFilter
+        setTexture((prev) => {
+          if (prev && prev !== loaded) prev.dispose()
+          return loaded
+        })
+      },
+      undefined,
+      () => {
+        if (active) setTexture(null)
+      }
+    )
+    return () => {
+      active = false
+    }
+  }, [theme])
+
   useFrame(({ clock }) => {
-    uniforms.uTime.value = clock.elapsedTime
-    uniforms.uEnergy.value = THREE.MathUtils.lerp(uniforms.uEnergy.value, audioSynth.getAudioEnergy(), 0.15)
-    if (meshRef.current) meshRef.current.rotation.y = clock.elapsedTime * 0.025
+    if (meshRef.current && !document.hidden) {
+      meshRef.current.rotation.y = clock.elapsedTime * 0.016
+    }
   })
+
+  if (!texture) return null
   return (
-    <mesh ref={meshRef}>
+    <mesh ref={meshRef} scale={[-1, 1, 1]}>
       <sphereGeometry args={[34, 48, 32]} />
-      <shaderMaterial vertexShader={SKYBOX_360_VERT} fragmentShader={SKYBOX_360_FRAG} uniforms={uniforms} side={THREE.BackSide} depthWrite={false} />
+      <meshBasicMaterial map={texture} side={THREE.BackSide} depthWrite={false} toneMapped={false} />
     </mesh>
   )
 }
@@ -367,12 +365,14 @@ const COPY = {
   },
 }
 
-export default function SaraswatiSanctum3D({ lang, capabilities, tierKey, onChangeTier, onLaunchFlutter }) {
+export default function SaraswatiSanctum3D({ theme = 'ultra', lang, capabilities, tierKey, onChangeTier, onLaunchFlutter }) {
   const t = COPY[lang] || COPY.en
   const preset = GRAPHICS_TIERS[tierKey] || GRAPHICS_TIERS.balanced
-  const [showIntro, setShowIntro] = useState(!capabilities?.reducedMotion)
+  const [showIntro, setShowIntro] = useState(false)
   const [skybox360, setSkybox360] = useState(true)
   const [vrMsg, setVrMsg] = useState('')
+  const sceneBgHex = theme === 'light' ? '#FFF8EA' : theme === 'dark' ? '#0B111A' : '#140F20'
+  const sceneFogHex = theme === 'light' ? '#F6EBD4' : theme === 'dark' ? '#0F172A' : '#1A0A2E'
   const ringPillars = useMemo(() => {
     return Array.from({ length: 8 }, (_, i) => {
       const ang = (i / 8) * Math.PI * 2 + Math.PI / 8
@@ -414,13 +414,13 @@ export default function SaraswatiSanctum3D({ lang, capabilities, tierKey, onChan
         mouseRef.current.x = (e.clientX / window.innerWidth - 0.5) * 2
         mouseRef.current.y = -(e.clientY / window.innerHeight - 0.5) * 2
       }}
-      style={{ position: 'relative', minHeight: '94vh', overflow: 'hidden', background: '#12071f', display: 'flex', flexDirection: 'column' }}
+      style={{ position: 'relative', minHeight: '92vh', overflow: 'hidden', background: 'var(--kma-bg)', display: 'flex', flexDirection: 'column' }}
     >
       {showIntro && (
         <div
           style={{
             position: 'fixed', inset: 0, zIndex: 120,
-            background: 'radial-gradient(circle at 50% 42%, #2e104d 0%, #0d0517 75%)',
+            background: 'var(--kma-bg)',
             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
             padding: 24, textAlign: 'center',
           }}
@@ -428,15 +428,15 @@ export default function SaraswatiSanctum3D({ lang, capabilities, tierKey, onChan
           <img
             src="/assets/saraswati-sanctuary.jpg"
             alt="Maa Saraswati Sacred Temple"
-            style={{ width: 'min(440px, 86vw)', borderRadius: 20, border: '1px solid rgba(245,200,66,0.55)', boxShadow: '0 0 60px rgba(244,114,182,0.35)', marginBottom: 18 }}
+            style={{ width: 'min(440px, 86vw)', borderRadius: 20, border: '1px solid var(--kma-border)', boxShadow: 'var(--kma-shadow)', marginBottom: 18 }}
           />
-          <p style={{ color: '#fde68a', fontFamily: 'Cormorant Garamond, serif', fontSize: '1.35rem', marginBottom: 14 }}>
+          <p style={{ color: 'var(--kma-accent)', fontFamily: 'Cormorant Garamond, serif', fontSize: '1.35rem', marginBottom: 14 }}>
             ॐ ऐं सरस्वत्यै नमः · {t.vision}
           </p>
           <button
             type="button"
+            className="kma-btn kma-btn-gold"
             onClick={() => { audioSynth.playVeenaChime(); setShowIntro(false) }}
-            style={{ padding: '10px 24px', borderRadius: 999, border: '1px solid #f5c842', background: 'rgba(245,200,66,0.18)', color: '#fff8e7', fontWeight: 700, cursor: 'pointer' }}
           >
             ✨ {t.skip} →
           </button>
@@ -449,17 +449,17 @@ export default function SaraswatiSanctum3D({ lang, capabilities, tierKey, onChan
           <Canvas
             camera={{ position: [0, 0.85, 4.7], fov: 48 }}
             dpr={preset.dpr}
-            gl={{ antialias: preset.antialias, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.15 }}
+            gl={{ antialias: preset.antialias, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: theme === 'light' ? 1.05 : 1.15 }}
             onCreated={({ gl }) => { gl.xr.enabled = true; glRef.current = gl }}
           >
-            <color attach="background" args={['#12071f']} />
-            <fog attach="fog" args={['#1a0a2e', 9, 38]} />
-            <ambientLight intensity={0.55} color="#fde8ff" />
+            <color attach="background" args={[sceneBgHex]} />
+            <fog attach="fog" args={[sceneFogHex, 11, 42]} />
+            <ambientLight intensity={theme === 'light' ? 0.9 : 0.55} color={theme === 'light' ? '#fff8eb' : '#fde8ff'} />
             <directionalLight position={[0, 6, 4]} intensity={1.15} color="#fde68a" />
             <pointLight position={[0, 2.8, -2.2]} intensity={2.4} color="#f5c842" distance={16} decay={2} />
             <Suspense fallback={null}>
-              <SaraswatiSkybox360 />
-              <Stars radius={30} depth={22} count={preset.particles * 7} factor={2.5} saturation={0.5} fade speed={0.35} />
+              <SaraswatiSkybox360 theme={theme} />
+              {theme !== 'light' && <Stars radius={30} depth={22} count={preset.particles * 5} factor={2.2} saturation={0.4} fade speed={0.3} />}
               <SaraswatiBackdrop />
               <DivineAura />
               {ringPillars.map((pos, idx) => (
@@ -468,7 +468,7 @@ export default function SaraswatiSanctum3D({ lang, capabilities, tierKey, onChan
               <SacredVeenaSculpture />
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.02, -0.5]}>
                 <circleGeometry args={[18, 48]} />
-                <meshPhysicalMaterial color="#1f1133" metalness={0.32} roughness={0.14} clearcoat={0.95} clearcoatRoughness={0.12} />
+                <meshPhysicalMaterial color={theme === 'light' ? '#efe2ca' : '#1f1133'} metalness={0.28} roughness={0.18} clearcoat={0.9} clearcoatRoughness={0.14} />
               </mesh>
               <SacredDiya position={[-2.9, -2.0, 0.5]} seed={0.5} withLight />
               <SacredDiya position={[2.9, -2.0, 0.5]} seed={2.2} withLight />
@@ -480,7 +480,7 @@ export default function SaraswatiSanctum3D({ lang, capabilities, tierKey, onChan
               <LotusPetals count={preset.petals} />
               {preset.particles > 0 && <Sparkles count={preset.particles} scale={[14, 7, 14]} size={2.2} speed={0.35} opacity={0.82} color="#fde68a" />}
               {skybox360 ? (
-                <OrbitControls enableZoom={false} enablePan={false} autoRotate autoRotateSpeed={0.55} maxPolarAngle={Math.PI * 0.62} minPolarAngle={Math.PI * 0.28} />
+                <OrbitControls enableZoom={false} enablePan={false} autoRotate autoRotateSpeed={0.45} maxPolarAngle={Math.PI * 0.62} minPolarAngle={Math.PI * 0.28} />
               ) : (
                 <CameraMotion mouseRef={mouseRef} />
               )}
@@ -490,8 +490,8 @@ export default function SaraswatiSanctum3D({ lang, capabilities, tierKey, onChan
           <div
             style={{
               width: '100%', height: '100%',
-              backgroundImage: 'url(/assets/saraswati-sanctuary.jpg)',
-              backgroundSize: 'cover', backgroundPosition: 'center 30%', filter: 'brightness(0.7)',
+              backgroundImage: `url(${SANCTUM_SKYBOX_URLS[theme] || SANCTUM_SKYBOX_URLS.ultra})`,
+              backgroundSize: 'cover', backgroundPosition: 'center',
             }}
           />
         )}
@@ -501,7 +501,7 @@ export default function SaraswatiSanctum3D({ lang, capabilities, tierKey, onChan
         aria-hidden="true"
         style={{
           position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none',
-          background: 'linear-gradient(180deg, rgba(18,7,31,0.72) 0%, rgba(18,7,31,0.22) 38%, rgba(18,7,31,0.78) 76%, rgba(18,7,31,0.98) 100%)',
+          background: 'var(--kma-hero-scrim)',
         }}
       />
 
@@ -510,9 +510,9 @@ export default function SaraswatiSanctum3D({ lang, capabilities, tierKey, onChan
         <button type="button" className="kma-chip" onClick={() => audioSynth.playVeenaChime()}>
           🪕 {t.veena}
         </button>
-        <select aria-label="Graphics Quality" value={tierKey} onChange={(e) => onChangeTier(e.target.value)} className="kma-chip">
+        <select aria-label="Graphics Quality" value={tierKey} onChange={(e) => onChangeTier(e.target.value)} className="kma-select-inline">
           {Object.entries(GRAPHICS_TIERS).map(([k, v]) => (
-            <option key={k} value={k} style={{ background: '#1a0a2e', color: '#fff8e7' }}>⚡ {v.label}</option>
+            <option key={k} value={k}>⚡ {v.label}</option>
           ))}
         </select>
         <button type="button" className={`kma-chip ${skybox360 ? 'active' : ''}`} onClick={() => setSkybox360((v) => !v)}>
@@ -521,32 +521,40 @@ export default function SaraswatiSanctum3D({ lang, capabilities, tierKey, onChan
         <button type="button" className="kma-chip" onClick={enterVR}>
           🥽 {t.vr}
         </button>
-        <span className="kma-chip" style={{ opacity: 0.85 }}>
+        <span className="kma-chip" style={{ opacity: 0.9 }}>
           {capabilities?.webgpu ? 'WebGL2 · WebGPU Ready' : capabilities?.webgl2 ? 'WebGL2 Active' : 'Lite Fallback'}
         </span>
       </div>
-      {vrMsg && <p role="status" style={{ position: 'relative', zIndex: 10, textAlign: 'center', fontSize: '0.78rem', color: '#f9a8d4', padding: '0 16px' }}>{vrMsg}</p>}
+      {vrMsg && <p role="status" style={{ position: 'relative', zIndex: 10, textAlign: 'center', fontSize: '0.8rem', color: 'var(--kma-eyebrow)', padding: '0 16px', fontWeight: 600 }}>{vrMsg}</p>}
 
       {/* Sanctum Hero Overlay */}
       <div
         style={{
           position: 'relative', zIndex: 10, flex: 1,
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end',
-          textAlign: 'center', padding: 'clamp(150px, 24vh, 260px) 20px 44px',
+          textAlign: 'center', padding: 'clamp(140px, 22vh, 240px) 20px 44px',
         }}
       >
-        <p style={{ fontSize: '0.74rem', letterSpacing: '0.24em', color: '#f9a8d4', fontWeight: 700, marginBottom: 8 }}>{t.eyebrow}</p>
-        <h1 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif', fontSize: 'clamp(2.2rem, 5.5vw, 4.4rem)', fontWeight: 700, lineHeight: 1.08, color: '#fffdf7', textShadow: '0 4px 24px rgba(18,7,31,0.9)', marginBottom: 10 }}>
-          {t.title}
-        </h1>
-        <p style={{ fontFamily: 'Cormorant Garamond, serif', fontStyle: 'italic', fontSize: 'clamp(1.15rem, 2.4vw, 1.65rem)', color: '#fde68a', maxWidth: 760, marginBottom: 10, textShadow: '0 2px 16px rgba(0,0,0,0.85)' }}>
-          {t.vision}
-        </p>
-        <p style={{ maxWidth: 720, color: 'rgba(255,248,236,0.86)', fontSize: '0.96rem', marginBottom: 24, lineHeight: 1.65 }}>{t.sub}</p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
-          <a href="#ai-guru" className="kma-btn kma-btn-gold">🎙️ {t.ctaRiyaz}</a>
-          <a href="#enrol" className="kma-btn kma-btn-pink">🎼 {t.ctaBook}</a>
-          <button type="button" className="kma-btn kma-btn-ghost" onClick={onLaunchFlutter}>🎹 {t.ctaFlutter}</button>
+        <div
+          style={{
+            maxWidth: 860, width: '100%', padding: '24px 26px', borderRadius: 24,
+            background: 'var(--kma-surface-strong)', border: '1px solid var(--kma-border-soft)',
+            boxShadow: 'var(--kma-shadow)', backdropFilter: 'blur(12px)',
+          }}
+        >
+          <p className="kma-eyebrow" style={{ marginBottom: 8 }}>{t.eyebrow}</p>
+          <h1 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif', fontSize: 'clamp(2.2rem, 5.2vw, 4.1rem)', fontWeight: 700, lineHeight: 1.08, color: 'var(--kma-text)', marginBottom: 10 }}>
+            {t.title}
+          </h1>
+          <p style={{ fontFamily: 'Cormorant Garamond, serif', fontStyle: 'italic', fontSize: 'clamp(1.12rem, 2.2vw, 1.55rem)', color: 'var(--kma-accent)', maxWidth: 740, margin: '0 auto 10px' }}>
+            {t.vision}
+          </p>
+          <p style={{ maxWidth: 700, margin: '0 auto 22px', color: 'var(--kma-text-muted)', fontSize: '0.96rem', lineHeight: 1.65 }}>{t.sub}</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
+            <a href="#ai-guru" className="kma-btn kma-btn-gold">🎙️ {t.ctaRiyaz}</a>
+            <a href="#enrol" className="kma-btn kma-btn-pink">🎼 {t.ctaBook}</a>
+            <button type="button" className="kma-btn kma-btn-ghost" onClick={onLaunchFlutter}>🎹 {t.ctaFlutter}</button>
+          </div>
         </div>
       </div>
     </section>

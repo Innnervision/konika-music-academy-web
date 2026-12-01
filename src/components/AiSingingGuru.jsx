@@ -206,7 +206,7 @@ export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bp
               </button>
             </div>
 
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '0.82rem', color: '#fde68a' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '0.84rem', color: 'var(--kma-accent)', fontWeight: 700 }}>
               Tonic Sa:
               <select
                 value={tonicSa}
@@ -220,7 +220,7 @@ export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bp
             </label>
           </div>
 
-          <p style={{ fontSize: '0.82rem', color: '#f9a8d4', marginBottom: 14 }} role="status">{statusMsg}</p>
+          <p style={{ fontSize: '0.84rem', color: 'var(--kma-eyebrow)', marginBottom: 14, fontWeight: 600 }} role="status">{statusMsg}</p>
 
           <div className="kma-grid-4">
             <div className="kma-metric">
@@ -259,9 +259,9 @@ export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bp
             style={{ width: '100%', height: 88, borderRadius: 12, background: 'rgba(12,5,22,0.85)', border: '1px solid rgba(245,200,66,0.22)', marginTop: 14 }}
           />
 
-          <div style={{ marginTop: 14, padding: 14, borderRadius: 12, background: 'rgba(245,200,66,0.08)', border: '1px solid rgba(245,200,66,0.28)' }}>
-            <strong style={{ color: '#fde68a', fontSize: '0.84rem' }}>🪷 Personalized AI Riyaz Recommendation ({lang.toUpperCase()}):</strong>
-            <p style={{ color: '#fff8ec', fontSize: '0.88rem', marginTop: 6, lineHeight: 1.65 }}>{coachingText}</p>
+          <div style={{ marginTop: 14, padding: 14, borderRadius: 12, background: 'var(--kma-surface-soft)', border: '1px solid var(--kma-border-soft)' }}>
+            <strong style={{ color: 'var(--kma-accent)', fontSize: '0.86rem' }}>🪷 Personalized AI Riyaz Recommendation ({lang.toUpperCase()}):</strong>
+            <p style={{ color: 'var(--kma-text)', fontSize: '0.9rem', marginTop: 6, lineHeight: 1.65 }}>{coachingText}</p>
           </div>
 
           {savedHistory.length > 0 && (

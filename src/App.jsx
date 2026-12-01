@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import PersistentSkybox360 from './components/PersistentSkybox360'
 import SaraswatiSanctum3D from './components/SaraswatiSanctum3D'
 import AiSingingGuru from './components/AiSingingGuru'
@@ -7,15 +7,48 @@ import VirtualConcertHall3D from './components/VirtualConcertHall3D'
 import MusicAcademyHub from './components/MusicAcademyHub'
 import { detectGraphicsCapabilities } from './utils/graphicsTier'
 
+const VALID_THEMES = ['ultra', 'dark', 'light']
+const THEME_META = [
+  { id: 'ultra', label: 'Ultra', icon: '✨' },
+  { id: 'dark', label: 'Dark', icon: '🌙' },
+  { id: 'light', label: 'Light', icon: '☀️' },
+]
+
+function readInitialTheme() {
+  try {
+    const attr = document.documentElement.dataset.theme
+    if (VALID_THEMES.includes(attr)) return attr
+    const saved = window.localStorage?.getItem('kma_theme_v1')
+    if (VALID_THEMES.includes(saved)) return saved
+  } catch {
+    // storage unavailable
+  }
+  return 'ultra'
+}
+
 export default function App() {
   const capabilities = useMemo(() => detectGraphicsCapabilities(), [])
   const [tierKey, setTierKey] = useState(capabilities.recommended)
+  const [theme, setTheme] = useState(readInitialTheme)
   const [lang, setLang] = useState('en')
   const [tonicSa, setTonicSa] = useState(277.18)
   const [ragaId, setRagaId] = useState('yaman')
   const [bpm, setBpm] = useState(96)
   const [menuOpen, setMenuOpen] = useState(false)
   const [recentSessions, setRecentSessions] = useState([])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    const metaTheme = document.querySelector('meta[name="theme-color"]')
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'light' ? '#FFF8EA' : theme === 'dark' ? '#0B111A' : '#140F20')
+    }
+    try {
+      window.localStorage?.setItem('kma_theme_v1', theme)
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme])
 
   const launchFlutterAcademy = () => {
     const shell = document.getElementById('root')
@@ -28,7 +61,7 @@ export default function App() {
 
   return (
     <div className="kma-app-root" style={{ position: 'relative' }}>
-      <PersistentSkybox360 enabled={tierKey !== 'calm'} />
+      <PersistentSkybox360 enabled={tierKey !== 'calm'} theme={theme} />
       <div style={{ position: 'relative', zIndex: 2 }}>
       <header className="kma-nav">
         <div className="kma-wrap kma-nav-inner">
@@ -41,6 +74,7 @@ export default function App() {
             type="button"
             className="kma-menu-toggle"
             aria-label="Toggle Navigation"
+            aria-expanded={menuOpen}
             onClick={() => setMenuOpen((o) => !o)}
           >
             ☰
@@ -53,7 +87,23 @@ export default function App() {
             <a href="#artist" onClick={() => setMenuOpen(false)}>Artist</a>
             <a href="#courses" onClick={() => setMenuOpen(false)}>Academy</a>
             <a href="#enrol" onClick={() => setMenuOpen(false)}>Book Trial</a>
-            <div style={{ display: 'inline-flex', gap: 5 }}>
+
+            <div className="kma-theme-group" role="group" aria-label="Theme mode">
+              {THEME_META.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  data-theme-choice={t.id}
+                  className={`kma-theme-btn ${theme === t.id ? 'active' : ''}`}
+                  aria-pressed={theme === t.id}
+                  onClick={() => setTheme(t.id)}
+                >
+                  {t.icon} {t.label}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ display: 'inline-flex', gap: 5 }} role="group" aria-label="Language">
               {[['en', 'EN'], ['bn', 'বাংলা'], ['hi', 'हिन्दी']].map(([code, label]) => (
                 <button
                   key={code}
@@ -75,6 +125,7 @@ export default function App() {
 
       <main>
         <SaraswatiSanctum3D
+          theme={theme}
           lang={lang}
           capabilities={capabilities}
           tierKey={tierKey}
@@ -104,7 +155,7 @@ export default function App() {
       <footer className="kma-footer">
         <div className="kma-wrap" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
           <div>
-            <strong style={{ color: '#fde68a' }}>Konika Music Academy</strong> · Founded by Konika Mukherjee (CEO, Universe Invedors)<br />
+            <strong>Konika Music Academy</strong> · Founded by Konika Mukherjee (CEO, Universe Invedors)<br />
             Where Music Meets Divinity — Hindustani Classical · Rabindra Sangeet · Instrumental Conservatory · konikamusic.com
           </div>
           <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>

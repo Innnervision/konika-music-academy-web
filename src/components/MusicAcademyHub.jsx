@@ -116,7 +116,7 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
               <h3 className="kma-h3" style={{ fontSize: '1.35rem', marginBottom: 8 }}>
                 Bridging Classical Cultural Heritage, Rabindra Sangeet &amp; Digital Conservatory Education
               </h3>
-              <p style={{ color: '#e9dff5', lineHeight: 1.7, marginBottom: 14 }}>
+              <p style={{ color: 'var(--kma-text-muted)', lineHeight: 1.7, marginBottom: 14 }}>
                 As Founder &amp; Principal Music Educator of <strong>Konika Music Academy</strong> and Chief Executive Officer of <strong>Universe Invedors</strong>, Konika Mukherjee nurtures vocalists and instrumentalists in Hindustani Classical Khayal, Rabindra Sangeet (Gitabitan tradition), Nazrul Geeti, Harmonium, Keyboard, and Guitar across Kolkata, West Bengal, India, and international online cohorts.
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
@@ -145,14 +145,14 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
           <div className="kma-grid-3" style={{ marginBottom: 24 }}>
             {PATHWAYS.map((p) => (
               <div key={p.level} className="kma-card">
-                <strong style={{ color: '#fde68a', fontSize: '0.96rem' }}>{p.level}</strong>
-                <p style={{ color: '#e5d7f5', fontSize: '0.86rem', marginTop: 6, lineHeight: 1.6 }}>{p.focus}</p>
+                <strong style={{ color: 'var(--kma-accent)', fontSize: '0.98rem' }}>{p.level}</strong>
+                <p style={{ color: 'var(--kma-text-muted)', fontSize: '0.88rem', marginTop: 6, lineHeight: 1.6 }}>{p.focus}</p>
               </div>
             ))}
           </div>
 
           {/* Interactive Student Dashboard */}
-          <div className="kma-card" style={{ marginBottom: 26, borderColor: 'rgba(244,114,182,0.4)' }}>
+          <div className="kma-card" style={{ marginBottom: 26, borderColor: 'var(--kma-border)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
               <h3 className="kma-h3" style={{ margin: 0 }}>🎓 Student Practice Dashboard (Saved Locally)</h3>
               <span className="kma-chip active">Weekly Riyaz Completion: {progressPct}%</span>
@@ -163,9 +163,9 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
                   key={l.id}
                   style={{
                     display: 'flex', alignItems: 'flex-start', gap: 10, padding: 12, borderRadius: 12,
-                    background: l.done ? 'rgba(34,197,94,0.1)' : 'rgba(255,255,255,0.03)',
-                    border: `1px solid ${l.done ? 'rgba(34,197,94,0.4)' : 'rgba(245,200,66,0.2)'}`,
-                    cursor: 'pointer', color: '#fff8ec', fontSize: '0.85rem',
+                    background: 'var(--kma-surface-soft)',
+                    border: `1px solid ${l.done ? 'var(--kma-success)' : 'var(--kma-border-soft)'}`,
+                    cursor: 'pointer', color: 'var(--kma-text)', fontSize: '0.86rem',
                   }}
                 >
                   <input type="checkbox" checked={l.done} onChange={() => toggleLesson(l.id)} style={{ width: 18, height: 18, marginTop: 2 }} />
@@ -173,7 +173,7 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
                 </label>
               ))}
             </div>
-            <p style={{ fontSize: '0.82rem', color: '#f9a8d4', marginTop: 12 }}>
+            <p style={{ fontSize: '0.84rem', color: 'var(--kma-eyebrow)', marginTop: 12, fontWeight: 600 }}>
               Teacher Guidance Note: Focus on steady breath support and pure Shadja (Sa) resonance before accelerating Taal BPM.
               {recentSessions.length > 0 ? ` Latest logged pitch session: ${recentSessions[0].accuracy}% accuracy (${recentSessions[0].raga}).` : ''}
             </p>
@@ -183,11 +183,11 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
           <div className="kma-grid-3">
             {COURSES.map((c) => (
               <article key={c.name} className="kma-card">
-                <span className="kma-chip" style={{ fontSize: '0.68rem', width: 'fit-content' }}>{c.tag}</span>
+                <span className="kma-chip" style={{ fontSize: '0.7rem', width: 'fit-content' }}>{c.tag}</span>
                 <h3 className="kma-h3" style={{ marginTop: 8 }}>{c.name}</h3>
-                <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#fde68a', margin: '4px 0 8px' }}>{c.fee}</div>
-                <p style={{ color: '#e5d7f5', fontSize: '0.86rem', lineHeight: 1.6, flex: 1 }}>{c.desc}</p>
-                <p style={{ color: '#f9a8d4', fontSize: '0.8rem', marginTop: 10 }}>Batches: {c.batch}</p>
+                <div style={{ fontSize: '1.08rem', fontWeight: 800, color: 'var(--kma-accent)', margin: '4px 0 8px' }}>{c.fee}</div>
+                <p style={{ color: 'var(--kma-text-muted)', fontSize: '0.88rem', lineHeight: 1.6, flex: 1 }}>{c.desc}</p>
+                <p style={{ color: 'var(--kma-eyebrow)', fontSize: '0.82rem', marginTop: 10, fontWeight: 600 }}>Batches: {c.batch}</p>
               </article>
             ))}
           </div>
@@ -247,7 +247,7 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
               Musical Background, Age Group &amp; Preferred Days
               <textarea rows={3} value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} placeholder="Prior musical training (if any), age group, preferred batch days..." />
             </label>
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: 12, fontSize: '0.84rem', color: '#e5d7f5', cursor: 'pointer' }}>
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: 12, fontSize: '0.86rem', color: 'var(--kma-text)', cursor: 'pointer' }}>
               <input type="checkbox" required checked={form.consent} onChange={(e) => setForm((f) => ({ ...f, consent: e.target.checked }))} style={{ width: 18, height: 18, marginTop: 2 }} />
               <span>I confirm that if this enquiry is for a learner under 18 years of age, I am the parent or legal guardian providing consent for trial-class communication.</span>
             </label>
@@ -260,7 +260,7 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
                 ✉️ Email Admissions Desk
               </a>
             </div>
-            {submitStatus && <p role="status" style={{ color: '#86efac', marginTop: 10, fontSize: '0.88rem' }}>{submitStatus}</p>}
+            {submitStatus && <p role="status" style={{ color: 'var(--kma-success)', marginTop: 10, fontSize: '0.88rem', fontWeight: 600 }}>{submitStatus}</p>}
           </form>
         </div>
       </section>

@@ -20,4 +20,10 @@ if (fs.existsSync(dstAssets)) {
 if (fs.existsSync(srcAssets)) {
   fs.cpSync(srcAssets, dstAssets, { recursive: true })
 }
-console.log('Synced kma-dist/app.html -> index.html and kma-app/ assets cleanly.')
+const srcSkyboxes = path.join(root, 'public', 'skyboxes')
+const dstSkyboxes = path.join(root, 'skyboxes')
+if (fs.existsSync(srcSkyboxes)) {
+  fs.rmSync(dstSkyboxes, { recursive: true, force: true })
+  fs.cpSync(srcSkyboxes, dstSkyboxes, { recursive: true })
+}
+console.log('Synced kma-dist/app.html -> index.html, kma-app/, and skyboxes/ cleanly.')

@@ -3,10 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#12071f" />
+  <meta name="theme-color" content="#140F20" />
+  <script>
+    (function () {
+      try {
+        var saved = window.localStorage && window.localStorage.getItem('kma_theme_v1');
+        var theme = (saved === 'ultra' || saved === 'dark' || saved === 'light') ? saved : 'ultra';
+        document.documentElement.dataset.theme = theme;
+        var tc = document.querySelector('meta[name="theme-color"]');
+        if (tc) tc.setAttribute('content', theme === 'light' ? '#FFF8EA' : theme === 'dark' ? '#0B111A' : '#140F20');
+      } catch (e) {
+        document.documentElement.dataset.theme = 'ultra';
+      }
+    })();
+  </script>
   <title>Kanika Music Academy | Where Music Meets Divinity — AI Singing Guru, 3D Sanctum &amp; Conservatory</title>
   <meta name="description" content="Kanika Music Academy, founded by Konika Mukherjee — 3D Maa Saraswati Sanctum, AI Singing Guru with real-time Swara pitch analysis, Virtual Riyaz Studio (Tanpura, Tabla, Harmonium), 3D Concert Hall, and Classical Conservatory." />
   <link rel="canonical" href="https://konikamusic.com/" />
+  <meta name="google-adsense-account" content="ca-pub-8759032363251002" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8759032363251002" crossorigin="anonymous"></script>
   <link rel="icon" type="image/png" href="/kma-app/favicon-Dzw8440C.png" />
   <link rel="apple-touch-icon" href="/kma-app/Icon-192-C_n5mqXB.png" />
   <link rel="manifest" href="/kma-app/manifest-D1nTSJCP.json" />
@@ -19,7 +34,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Hind+Siliguri:wght@400;600;700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Manrope:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Hind+Siliguri:wght@400;600;700&display=swap" />
   <!-- Privacy-Compliant GA4 -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-3GH7524RVW"></script>
   <script>
@@ -45,8 +60,8 @@
     ]
   }
   </script>
-  <script type="module" crossorigin src="/kma-app/app-BqrY3HjA.js"></script>
-  <link rel="stylesheet" crossorigin href="/kma-app/app-DW89owl_.css">
+  <script type="module" crossorigin src="/kma-app/app-DNbK99Wg.js"></script>
+  <link rel="stylesheet" crossorigin href="/kma-app/app-aewushzs.css">
 </head>
 <body>
   <div id="root"></div>
