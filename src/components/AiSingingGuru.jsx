@@ -264,6 +264,40 @@ export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bp
             <p style={{ color: 'var(--kma-text)', fontSize: '0.9rem', marginTop: 6, lineHeight: 1.65 }}>{coachingText}</p>
           </div>
 
+          {/* 60-Second Instant Swara Diagnostic & 7-Day Riyaz Plan (INST-SHIVA2-KONIKA-SWARA-20261202-02) */}
+          <div style={{ marginTop: 14, padding: 16, borderRadius: 14, background: 'var(--kma-surface-soft)', border: '1px solid var(--kma-border)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+              <div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.16em', color: 'var(--kma-eyebrow)', textTransform: 'uppercase' }}>
+                  🎯 60-SECOND SWARA DIAGNOSTIC · 100% LOCAL · ZERO SIGNUP
+                </div>
+                <strong style={{ color: 'var(--kma-text)', fontSize: '1rem' }}>
+                  Your Instant 7-Day Personalized Riyaz Blueprint
+                </strong>
+              </div>
+              <a href="#enrol" className="kma-btn kma-btn-gold" style={{ minHeight: 40, padding: '8px 16px', fontSize: '0.82rem' }}>
+                🎼 Book Trial With This Plan
+              </a>
+            </div>
+            <div className="kma-grid-3" style={{ gap: 10 }}>
+              <div className="kma-metric">
+                <div className="kma-metric-label">RECOMMENDED TONIC (SA)</div>
+                <div className="kma-metric-val">{Math.round(tonicSa)} Hz</div>
+                <div className="kma-metric-sub">{vocalRange.category} · Adjust in Tonic Sa above</div>
+              </div>
+              <div className="kma-metric">
+                <div className="kma-metric-label">DAYS 1–3 · SHRUTI LOCK</div>
+                <div className="kma-metric-val" style={{ fontSize: '0.95rem' }}>10m Kharj &amp; Sa–Pa–Sa</div>
+                <div className="kma-metric-sub">Hold steady Shadja within ±10 cents</div>
+              </div>
+              <div className="kma-metric">
+                <div className="kma-metric-label">DAYS 4–7 · RAGA &amp; LAYA</div>
+                <div className="kma-metric-val" style={{ fontSize: '0.95rem' }}>Alankar @ {bpm} BPM</div>
+                <div className="kma-metric-sub">Gradual speed build + live teacher review</div>
+              </div>
+            </div>
+          </div>
+
           {savedHistory.length > 0 && (
             <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {savedHistory.map((h, i) => (
