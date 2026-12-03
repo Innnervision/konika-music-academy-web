@@ -1,11 +1,46 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://konikamusic.com/</loc>
+    <lastmod>2026-12-03</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://konika.universeinvedors.tech/</loc>
-    <priority>0.8</priority>
+    <loc>https://konikamusic.com/online-music-classes/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://konikamusic.com/online-music-classes/" />
+    <xhtml:link rel="alternate" hreflang="bn" href="https://konikamusic.com/bn/online-ganer-class/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://konikamusic.com/online-music-classes/" />
+  </url>
+  <url>
+    <loc>https://konikamusic.com/online-hindustani-classical-singing-classes/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://konikamusic.com/online-rabindra-sangeet-classes/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://konikamusic.com/online-rabindra-sangeet-classes/" />
+    <xhtml:link rel="alternate" hreflang="bn" href="https://konikamusic.com/bn/online-rabindra-sangeet-class/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://konikamusic.com/online-rabindra-sangeet-classes/" />
+  </url>
+  <url>
+    <loc>https://konikamusic.com/bn/online-ganer-class/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://konikamusic.com/online-music-classes/" />
+    <xhtml:link rel="alternate" hreflang="bn" href="https://konikamusic.com/bn/online-ganer-class/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://konikamusic.com/online-music-classes/" />
+  </url>
+  <url>
+    <loc>https://konikamusic.com/bn/online-rabindra-sangeet-class/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://konikamusic.com/online-rabindra-sangeet-classes/" />
+    <xhtml:link rel="alternate" hreflang="bn" href="https://konikamusic.com/bn/online-rabindra-sangeet-class/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://konikamusic.com/online-rabindra-sangeet-classes/" />
   </url>
 </urlset>

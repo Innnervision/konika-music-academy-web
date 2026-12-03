@@ -34,15 +34,24 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
     }
   })
 
-  const [form, setForm] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    type: 'Trial Class Booking',
-    course: 'Hindustani Classical Vocal (₹1,600/mo)',
-    mode: 'Live Online — Bengali (বাংলা)',
-    notes: '',
-    consent: false,
+  const [form, setForm] = useState(() => {
+    let initialCourse = 'Hindustani Classical Vocal (₹1,600/mo)'
+    try {
+      const param = new URLSearchParams(window.location.search).get('course')
+      if (param) initialCourse = param
+    } catch {
+      // ignore URL parsing errors
+    }
+    return {
+      name: '',
+      email: '',
+      phone: '',
+      type: 'Trial Class Booking',
+      course: initialCourse,
+      mode: 'Live Online — Bengali (বাংলা)',
+      notes: '',
+      consent: false,
+    }
   })
   const [submitStatus, setSubmitStatus] = useState('')
 
@@ -69,6 +78,17 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
       `\nGuardian Consent Verified: Yes`
 
     setSubmitStatus('Submitting your trial/enrolment request...')
+    try {
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', 'trial_booking_submitted', {
+          enquiry_type: form.type,
+          programme: form.course,
+          learning_mode: form.mode,
+        })
+      }
+    } catch {
+      // ignore analytics errors
+    }
     try {
       const r = await fetch('https://universeinvedors.tech/api/leads', {
         method: 'POST',
@@ -190,6 +210,18 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
                 <p style={{ color: 'var(--kma-eyebrow)', fontSize: '0.82rem', marginTop: 10, fontWeight: 600 }}>Batches: {c.batch}</p>
               </article>
             ))}
+          </div>
+
+          {/* Dedicated Indexable Programme Guides (EN + Bengali) */}
+          <div className="kma-card" style={{ marginTop: 22 }}>
+            <h3 className="kma-h3" style={{ marginBottom: 10 }}>Detailed Programme Guides &amp; Schedules</h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <a className="kma-btn kma-btn-ghost" href="/online-music-classes/">Online Music Classes</a>
+              <a className="kma-btn kma-btn-ghost" href="/online-hindustani-classical-singing-classes/">Online Hindustani Classical Singing Classes</a>
+              <a className="kma-btn kma-btn-ghost" href="/online-rabindra-sangeet-classes/">Online Rabindra Sangeet Classes</a>
+              <a className="kma-btn kma-btn-ghost" href="/bn/online-ganer-class/" lang="bn">অনলাইন গানের ক্লাস</a>
+              <a className="kma-btn kma-btn-ghost" href="/bn/online-rabindra-sangeet-class/" lang="bn">অনলাইন রবীন্দ্রসঙ্গীত ক্লাস</a>
+            </div>
           </div>
         </div>
       </section>

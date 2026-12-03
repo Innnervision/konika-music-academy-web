@@ -82,6 +82,7 @@ export default function App() {
           </button>
 
           <nav className={`kma-nav-links ${menuOpen ? 'open' : ''}`} aria-label="Main navigation">
+            <a href="/online-music-classes/" onClick={() => setMenuOpen(false)}>Online Classes</a>
             <a href="#ai-guru" onClick={() => setMenuOpen(false)}>AI Guru</a>
             <a href="#riyaz-studio" onClick={() => setMenuOpen(false)}>Riyaz Studio</a>
             <a href="#concert-hall" onClick={() => setMenuOpen(false)}>3D Concert Hall</a>
