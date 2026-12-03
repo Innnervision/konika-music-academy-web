@@ -505,56 +505,61 @@ export default function SaraswatiSanctum3D({ theme = 'ultra', lang, capabilities
         }}
       />
 
-      {/* Top Controls Bar */}
-      <div style={{ position: 'relative', zIndex: 10, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, padding: '18px 16px 6px' }}>
-        <button type="button" className="kma-chip" onClick={() => audioSynth.playVeenaChime()}>
-          🪕 {t.veena}
-        </button>
-        <select aria-label="Graphics Quality" value={tierKey} onChange={(e) => onChangeTier(e.target.value)} className="kma-select-inline">
-          {Object.entries(GRAPHICS_TIERS).map(([k, v]) => (
-            <option key={k} value={k}>⚡ {v.label}</option>
-          ))}
-        </select>
-        <button type="button" className={`kma-chip ${skybox360 ? 'active' : ''}`} onClick={() => setSkybox360((v) => !v)}>
-          🌐 {skybox360 ? '360° Skybox: Active (Drag)' : '360° Skybox: Fixed'}
-        </button>
-        <button type="button" className="kma-chip" onClick={enterVR}>
-          🥽 {t.vr}
-        </button>
-        <span className="kma-chip" style={{ opacity: 0.9 }}>
-          {capabilities?.webgpu ? 'WebGL2 · WebGPU Ready' : capabilities?.webgl2 ? 'WebGL2 Active' : 'Lite Fallback'}
-        </span>
-      </div>
+      {/* Collapsible 3D & Audio Settings (Relocated out of mobile hero chrome per Shiva 2 P0.1) */}
+      <details className="kma-3d-controls">
+        <summary>✨ 3D &amp; Audio Experience Settings</summary>
+        <div className="kma-3d-controls-bar">
+          <button type="button" className="kma-chip" onClick={() => audioSynth.playVeenaChime()}>
+            🪕 {t.veena}
+          </button>
+          <select aria-label="Graphics Quality" value={tierKey} onChange={(e) => onChangeTier(e.target.value)} className="kma-select-inline">
+            {Object.entries(GRAPHICS_TIERS).map(([k, v]) => (
+              <option key={k} value={k}>⚡ {v.label}</option>
+            ))}
+          </select>
+          <button type="button" className={`kma-chip ${skybox360 ? 'active' : ''}`} onClick={() => setSkybox360((v) => !v)}>
+            🌐 {skybox360 ? '360° Skybox: Active (Drag)' : '360° Skybox: Fixed'}
+          </button>
+          <button type="button" className="kma-chip" onClick={enterVR}>
+            🥽 {t.vr}
+          </button>
+          <span className="kma-chip" style={{ opacity: 0.9 }}>
+            {capabilities?.webgpu ? 'WebGL2 · WebGPU Ready' : capabilities?.webgl2 ? 'WebGL2 Active' : 'Lite Fallback'}
+          </span>
+        </div>
+      </details>
       {vrMsg && <p role="status" style={{ position: 'relative', zIndex: 10, textAlign: 'center', fontSize: '0.8rem', color: 'var(--kma-eyebrow)', padding: '0 16px', fontWeight: 600 }}>{vrMsg}</p>}
 
-      {/* Sanctum Hero Overlay */}
-      <div
-        style={{
-          position: 'relative', zIndex: 10, flex: 1,
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end',
-          textAlign: 'center', padding: 'clamp(140px, 22vh, 240px) 20px 44px',
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 860, width: '100%', padding: '24px 26px', borderRadius: 24,
-            background: 'var(--kma-surface-strong)', border: '1px solid var(--kma-border-soft)',
-            boxShadow: 'var(--kma-shadow)', backdropFilter: 'blur(12px)',
-          }}
-        >
-          <p className="kma-eyebrow" style={{ marginBottom: 8 }}>{t.eyebrow}</p>
-          <h1 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif', fontSize: 'clamp(2.2rem, 5.2vw, 4.1rem)', fontWeight: 700, lineHeight: 1.08, color: 'var(--kma-text)', marginBottom: 10 }}>
-            {t.title}
-          </h1>
-          <p style={{ fontFamily: 'Cormorant Garamond, serif', fontStyle: 'italic', fontSize: 'clamp(1.12rem, 2.2vw, 1.55rem)', color: 'var(--kma-accent)', maxWidth: 740, margin: '0 auto 10px' }}>
+      {/* Conversion-First Sanctum Hero Overlay (CTA above mobile 375x812 fold) */}
+      <div className="kma-hero-overlay">
+        <div className="kma-hero-card">
+          <p className="kma-eyebrow" style={{ marginBottom: 6 }}>{t.eyebrow}</p>
+          <h1 className="kma-hero-title">{t.title}</h1>
+          <p style={{ fontFamily: 'Cormorant Garamond, serif', fontStyle: 'italic', fontSize: 'clamp(1.02rem, 2.2vw, 1.48rem)', color: 'var(--kma-accent)', maxWidth: 740, margin: '0 auto 8px' }}>
             {t.vision}
           </p>
-          <p style={{ maxWidth: 700, margin: '0 auto 22px', color: 'var(--kma-text-muted)', fontSize: '0.96rem', lineHeight: 1.65 }}>{t.sub}</p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
-            <a href="#ai-guru" className="kma-btn kma-btn-gold">🎙️ {t.ctaRiyaz}</a>
-            <a href="#enrol" className="kma-btn kma-btn-pink">🎼 {t.ctaBook}</a>
+          <p className="kma-hero-sub">{t.sub}</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10 }}>
+            <a
+              href="#enrol"
+              data-testid="hero-trial-cta"
+              className="kma-btn kma-btn-gold kma-hero-cta-primary"
+              onClick={() => {
+                try {
+                  if (typeof window.gtag === 'function') {
+                    window.gtag('event', 'trial_cta_clicked', { location: 'hero', lang })
+                  }
+                } catch {
+                  // ignore analytics errors
+                }
+              }}
+            >
+              🎼 {t.ctaBook}
+            </a>
+            <a href="#ai-guru" className="kma-btn kma-btn-pink">🎙️ {t.ctaRiyaz}</a>
             <button type="button" className="kma-btn kma-btn-ghost" onClick={onLaunchFlutter}>🎹 {t.ctaFlutter}</button>
           </div>
+          <p className="kma-hero-reassurance">Free introductory trial class · No payment required · বাংলা · हिन्दी · English</p>
         </div>
       </div>
     </section>

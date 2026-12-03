@@ -231,7 +231,23 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
         <div className="kma-wrap">
           <p className="kma-eyebrow">ONLINE &amp; OFFLINE CLASS BOOKING · PARENT-SAFE ADMISSIONS</p>
           <h2 className="kma-h2">Book a Trial Class or Student Admission</h2>
-          <form className="kma-card" onSubmit={handleSubmit}>
+          <form
+            className="kma-card"
+            data-testid="trial-form"
+            onFocus={() => {
+              if (!window.__kmaTrialFormStarted) {
+                window.__kmaTrialFormStarted = true
+                try {
+                  if (typeof window.gtag === 'function') {
+                    window.gtag('event', 'trial_form_started', { enquiry_type: form.type })
+                  }
+                } catch {
+                  // ignore analytics errors
+                }
+              }
+            }}
+            onSubmit={handleSubmit}
+          >
             <div className="kma-grid-3">
               <label className="kma-field">
                 Student / Contact Name *
@@ -284,7 +300,7 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
               <span>I confirm that if this enquiry is for a learner under 18 years of age, I am the parent or legal guardian providing consent for trial-class communication.</span>
             </label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 16 }}>
-              <button type="submit" className="kma-btn kma-btn-gold">Send Trial / Enrolment Request</button>
+              <button type="submit" data-testid="trial-submit" className="kma-btn kma-btn-gold">Send Trial / Enrolment Request</button>
               <a className="kma-btn kma-btn-ghost" href="https://wa.me/918918487914?text=Namaskar%20Konika%20Music%20Academy%2C%20I%20would%20like%20to%20book%20a%20trial%20music%20class." target="_blank" rel="noopener noreferrer">
                 💬 WhatsApp Admissions
               </a>
@@ -292,7 +308,7 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
                 ✉️ Email Admissions Desk
               </a>
             </div>
-            {submitStatus && <p role="status" style={{ color: 'var(--kma-success)', marginTop: 10, fontSize: '0.88rem', fontWeight: 600 }}>{submitStatus}</p>}
+            {submitStatus && <p role="status" data-testid="trial-success" style={{ color: 'var(--kma-success)', marginTop: 10, fontSize: '0.88rem', fontWeight: 600 }}>{submitStatus}</p>}
           </form>
         </div>
       </section>

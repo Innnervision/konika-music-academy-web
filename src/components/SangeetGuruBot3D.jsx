@@ -1,4 +1,4 @@
-import { useRef, useState, Suspense } from 'react'
+import { useRef, useState, useEffect, Suspense } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { audioSynth } from '../utils/audioSynth'
@@ -127,7 +127,23 @@ export default function SangeetGuruBot3D({ lang = 'en' }) {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [listening, setListening] = useState(false)
+  const [hiddenInBooking, setHiddenInBooking] = useState(false)
   const [messages, setMessages] = useState([{ role: 'assistant', text: t.greet }])
+
+  useEffect(() => {
+    const target = document.querySelector('[data-testid="trial-form"], #enrol')
+    if (!target || typeof IntersectionObserver === 'undefined') return
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting)
+        setHiddenInBooking(visible)
+        if (visible) setOpen(false)
+      },
+      { threshold: 0.1 }
+    )
+    obs.observe(target)
+    return () => obs.disconnect()
+  }, [])
 
   const replyFor = (q) => {
     const l = q.toLowerCase()
@@ -252,7 +268,8 @@ export default function SangeetGuruBot3D({ lang = 'en' }) {
 
       <button
         type="button"
-        data-testid="sangeet-3d-bot-launcher"
+        data-testid="guru-launcher"
+        hidden={hiddenInBooking}
         onClick={() => { audioSynth.playVeenaChime(); setOpen((v) => !v) }}
         aria-label="Open 3D Sangeet Guru Bot"
         title="Swara — 3D Sangeet Guru AI"
@@ -264,7 +281,7 @@ export default function SangeetGuruBot3D({ lang = 'en' }) {
           background: 'var(--kma-surface-strong)',
           boxShadow: 'var(--kma-shadow)',
           cursor: 'pointer',
-          display: 'flex',
+          display: hiddenInBooking ? 'none' : 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           padding: 0,

@@ -235,6 +235,64 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 .kma-footer strong { color: var(--kma-accent); }
 
+/* P0.1 Conversion-First Mobile Hero & Collapsible 3D Settings (Shiva 2 Review) */
+.kma-3d-controls {
+  position: relative; z-index: 10;
+  max-width: 860px; margin: 12px auto 0; padding: 0 16px;
+  text-align: center;
+}
+.kma-3d-controls summary {
+  list-style: none; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 36px; padding: 5px 14px; border-radius: 999px;
+  border: 1px solid var(--kma-border-soft); background: var(--kma-surface-strong);
+  color: var(--kma-text-muted); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.kma-3d-controls summary::-webkit-details-marker { display: none; }
+.kma-3d-controls-bar {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+  padding: 10px 8px 4px;
+}
+.kma-hero-overlay {
+  position: relative; z-index: 10; flex: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  text-align: center; padding: clamp(96px, 15vh, 190px) 20px 40px;
+}
+.kma-hero-card {
+  max-width: 860px; width: 100%; padding: 24px 26px; border-radius: 24px;
+  background: var(--kma-surface-strong); border: 1px solid var(--kma-border-soft);
+  box-shadow: var(--kma-shadow); backdrop-filter: blur(12px);
+}
+.kma-hero-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(2.1rem, 5vw, 4rem); font-weight: 700; line-height: 1.08;
+  color: var(--kma-text); margin-bottom: 10px;
+}
+.kma-hero-sub {
+  max-width: 700px; margin: 0 auto 18px; color: var(--kma-text-muted);
+  font-size: 0.96rem; line-height: 1.6;
+}
+.kma-hero-reassurance {
+  font-size: 0.78rem; color: var(--kma-success); font-weight: 600; margin-top: 8px;
+}
+@media (max-width: 768px) {
+  .kma-hero-overlay {
+    justify-content: flex-start;
+    padding: 14px 14px 24px;
+  }
+  .kma-hero-card {
+    padding: 18px 16px; border-radius: 18px;
+  }
+  .kma-hero-title {
+    font-size: clamp(1.75rem, 7vw, 2.25rem); margin-bottom: 6px;
+  }
+  .kma-hero-sub {
+    font-size: 0.88rem; line-height: 1.48; margin-bottom: 14px;
+  }
+  .kma-hero-cta-primary {
+    width: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
