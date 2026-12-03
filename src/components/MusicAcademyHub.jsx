@@ -24,6 +24,29 @@ const DEFAULT_LESSONS = [
 
 const DASH_KEY = 'kma_student_dashboard_v1'
 
+const APPROVED_PROGRAMMES = [
+  'Hindustani Classical Vocal (₹1,600/mo)',
+  'Rabindra Sangeet & Nazrul Geeti (₹1,500/mo)',
+  'Harmonium / Keyboard / Guitar (₹1,800/mo)',
+  'Young Musicians Foundation — Ages 6–14 (₹1,200/mo)',
+  '1-on-1 Recital / Audition Mentorship',
+  'Executive / Cultural Partnership',
+]
+
+const APPROVED_ENQUIRY_TYPES = [
+  'Trial Class Booking',
+  'Course Enrolment',
+  'Cultural / Event Performance',
+  'Institutional / Corporate Partnership',
+]
+
+const APPROVED_MODES = [
+  'Live Online — Bengali (বাংলা)',
+  'Live Online — English',
+  'Live Online — Hindi (हिन्दी)',
+  'Offline Classroom Batch (West Bengal)',
+]
+
 export default function MusicAcademyHub({ recentSessions = [] }) {
   const [lessons, setLessons] = useState(() => {
     try {
@@ -35,10 +58,10 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
   })
 
   const [form, setForm] = useState(() => {
-    let initialCourse = 'Hindustani Classical Vocal (₹1,600/mo)'
+    let initialCourse = APPROVED_PROGRAMMES[0]
     try {
       const param = new URLSearchParams(window.location.search).get('course')
-      if (param) initialCourse = param
+      if (param && APPROVED_PROGRAMMES.includes(param)) initialCourse = param
     } catch {
       // ignore URL parsing errors
     }
@@ -53,7 +76,8 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
       consent: false,
     }
   })
-  const [submitStatus, setSubmitStatus] = useState('')
+  const [submitState, setSubmitState] = useState('idle') // 'idle' | 'submitting' | 'success' | 'error'
+  const [submitMessage, setSubmitMessage] = useState('')
 
   const toggleLesson = (id) => {
     const next = lessons.map((l) => (l.id === id ? { ...l, done: !l.done } : l))
@@ -70,25 +94,22 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (submitState === 'submitting') return
+
+    const safeType = APPROVED_ENQUIRY_TYPES.includes(form.type) ? form.type : 'Trial Class Booking'
+    const safeCourse = APPROVED_PROGRAMMES.includes(form.course) ? form.course : APPROVED_PROGRAMMES[0]
+    const safeMode = APPROVED_MODES.includes(form.mode) ? form.mode : APPROVED_MODES[0]
+
     const body =
       `Namaskar Konika Music Academy,\n\n` +
-      `Enquiry Type: ${form.type}\nStudent / Contact: ${form.name}\nEmail: ${form.email}\nPhone / WhatsApp: ${form.phone}\n` +
-      `Programme: ${form.course}\nMode & Language: ${form.mode}` +
+      `Enquiry Type: ${safeType}\nStudent / Contact: ${form.name}\nEmail: ${form.email}\nPhone / WhatsApp: ${form.phone}\n` +
+      `Programme: ${safeCourse}\nMode & Language: ${safeMode}` +
       (form.notes ? `\nDetails: ${form.notes}` : '') +
       `\nGuardian Consent Verified: Yes`
 
-    setSubmitStatus('Submitting your trial/enrolment request...')
-    try {
-      if (typeof window.gtag === 'function') {
-        window.gtag('event', 'trial_booking_submitted', {
-          enquiry_type: form.type,
-          programme: form.course,
-          learning_mode: form.mode,
-        })
-      }
-    } catch {
-      // ignore analytics errors
-    }
+    setSubmitState('submitting')
+    setSubmitMessage('Submitting your free trial request...')
+
     try {
       const r = await fetch('https://universeinvedors.tech/api/leads', {
         method: 'POST',
@@ -97,21 +118,33 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
           name: form.name,
           email: form.email,
           phone: form.phone,
-          subject: `Konika Music Academy — ${form.type} (${form.course})`,
+          subject: `Konika Music Academy — ${safeType} (${safeCourse})`,
           service: 'Konika Music Academy',
           message: body,
         }),
       })
-      const d = await r.json()
-      if (d && d.success) {
-        setSubmitStatus('Enquiry received! Our admissions desk will reach out on WhatsApp/email shortly.')
+      const d = r.ok ? await r.json().catch(() => null) : null
+      if (r.ok && d && d.success) {
+        setSubmitState('success')
+        setSubmitMessage('Free trial request received! Our admissions desk will contact you shortly to confirm your slot.')
+        try {
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', 'trial_booking_submitted', {
+              enquiry_type: safeType,
+              programme: safeCourse,
+              learning_mode: safeMode,
+            })
+          }
+        } catch {
+          // ignore analytics errors
+        }
       } else {
-        window.open(`https://wa.me/918918487914?text=${encodeURIComponent(body)}`, '_blank', 'noopener,noreferrer')
-        setSubmitStatus('Opening WhatsApp Admissions Desk with your pre-filled enquiry.')
+        setSubmitState('error')
+        setSubmitMessage('Could not save your request automatically. Please retry or tap WhatsApp Admissions below.')
       }
     } catch {
-      window.open(`https://wa.me/918918487914?text=${encodeURIComponent(body)}`, '_blank', 'noopener,noreferrer')
-      setSubmitStatus('Opening WhatsApp Admissions Desk with your pre-filled enquiry.')
+      setSubmitState('error')
+      setSubmitMessage('Network error while submitting. Please retry or tap WhatsApp Admissions below.')
     }
   }
 
@@ -300,7 +333,15 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
               <span>I confirm that if this enquiry is for a learner under 18 years of age, I am the parent or legal guardian providing consent for trial-class communication.</span>
             </label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 16 }}>
-              <button type="submit" data-testid="trial-submit" className="kma-btn kma-btn-gold">Send Trial / Enrolment Request</button>
+              <button
+                type="submit"
+                data-testid="trial-submit"
+                disabled={submitState === 'submitting'}
+                aria-busy={submitState === 'submitting'}
+                className="kma-btn kma-btn-gold"
+              >
+                {submitState === 'submitting' ? 'Submitting...' : 'Request My Free Trial'}
+              </button>
               <a className="kma-btn kma-btn-ghost" href="https://wa.me/918918487914?text=Namaskar%20Konika%20Music%20Academy%2C%20I%20would%20like%20to%20book%20a%20trial%20music%20class." target="_blank" rel="noopener noreferrer">
                 💬 WhatsApp Admissions
               </a>
@@ -308,7 +349,21 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
                 ✉️ Email Admissions Desk
               </a>
             </div>
-            {submitStatus && <p role="status" data-testid="trial-success" style={{ color: 'var(--kma-success)', marginTop: 10, fontSize: '0.88rem', fontWeight: 600 }}>{submitStatus}</p>}
+            {submitState === 'success' && (
+              <p role="status" data-testid="trial-success" style={{ color: 'var(--kma-success)', marginTop: 10, fontSize: '0.88rem', fontWeight: 600 }}>
+                {submitMessage}
+              </p>
+            )}
+            {submitState === 'submitting' && (
+              <p role="status" data-testid="trial-submitting" style={{ color: 'var(--kma-text-muted)', marginTop: 10, fontSize: '0.88rem', fontWeight: 600 }}>
+                {submitMessage}
+              </p>
+            )}
+            {submitState === 'error' && (
+              <p role="alert" data-testid="trial-error" style={{ color: '#FCA5A5', marginTop: 10, fontSize: '0.88rem', fontWeight: 600 }}>
+                {submitMessage}
+              </p>
+            )}
           </form>
         </div>
       </section>

@@ -129,6 +129,7 @@ export default function SangeetGuruBot3D({ lang = 'en' }) {
   const [listening, setListening] = useState(false)
   const [hiddenInBooking, setHiddenInBooking] = useState(false)
   const [messages, setMessages] = useState([{ role: 'assistant', text: t.greet }])
+  const recognitionRef = useRef(null)
 
   useEffect(() => {
     const target = document.querySelector('[data-testid="trial-form"], #enrol')
@@ -137,9 +138,17 @@ export default function SangeetGuruBot3D({ lang = 'en' }) {
       (entries) => {
         const visible = entries.some((entry) => entry.isIntersecting)
         setHiddenInBooking(visible)
-        if (visible) setOpen(false)
+        if (visible) {
+          setOpen(false)
+          try {
+            recognitionRef.current?.stop()
+          } catch {
+            // ignore speech stop errors
+          }
+          setListening(false)
+        }
       },
-      { threshold: 0.1 }
+      { threshold: 0 }
     )
     obs.observe(target)
     return () => obs.disconnect()
@@ -179,6 +188,7 @@ export default function SangeetGuruBot3D({ lang = 'en' }) {
       return
     }
     const rec = new SR()
+    recognitionRef.current = rec
     rec.lang = lang === 'bn' ? 'bn-IN' : lang === 'hi' ? 'hi-IN' : 'en-IN'
     setListening(true)
     rec.onresult = (ev) => {
@@ -266,30 +276,31 @@ export default function SangeetGuruBot3D({ lang = 'en' }) {
         </div>
       )}
 
-      <button
-        type="button"
-        data-testid="guru-launcher"
-        hidden={hiddenInBooking}
-        onClick={() => { audioSynth.playVeenaChime(); setOpen((v) => !v) }}
-        aria-label="Open 3D Sangeet Guru Bot"
-        title="Swara — 3D Sangeet Guru AI"
-        style={{
-          width: 74,
-          height: 74,
-          borderRadius: '50%',
-          border: '2px solid var(--kma-accent)',
-          background: 'var(--kma-surface-strong)',
-          boxShadow: 'var(--kma-shadow)',
-          cursor: 'pointer',
-          display: hiddenInBooking ? 'none' : 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 0,
-          overflow: 'hidden',
-        }}
-      >
-        <SangeetAvatar3D size={72} active={open || loading} listening={listening} />
-      </button>
+      {!hiddenInBooking && (
+        <button
+          type="button"
+          data-testid="guru-launcher"
+          onClick={() => { audioSynth.playVeenaChime(); setOpen((v) => !v) }}
+          aria-label="Open 3D Sangeet Guru Bot"
+          title="Swara — 3D Sangeet Guru AI"
+          style={{
+            width: 74,
+            height: 74,
+            borderRadius: '50%',
+            border: '2px solid var(--kma-accent)',
+            background: 'var(--kma-surface-strong)',
+            boxShadow: 'var(--kma-shadow)',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 0,
+            overflow: 'hidden',
+          }}
+        >
+          <SangeetAvatar3D size={72} active={open || loading} listening={listening} />
+        </button>
+      )}
     </div>
   )
 }

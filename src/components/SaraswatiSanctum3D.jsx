@@ -330,10 +330,10 @@ const COPY = {
   en: {
     eyebrow: 'MAA SARASWATI SANCTUM · PEARL WHITE · DIVINE GOLD · ROYAL PURPLE',
     title: 'KANIKA MUSIC ACADEMY',
-    vision: 'Where Music Meets Divinity — Experience, Learn, Perform and Master Music.',
-    sub: 'Founded by Konika Mukherjee (Principal Educator & CEO, Universe Invedors) — AI Singing Guru, Virtual Riyaz Studio, 3D Concert Hall, and Classical Conservatory.',
+    vision: 'Where Music Meets Divinity — Learn Hindustani Classical & Rabindra Sangeet Online.',
+    sub: 'Live online classes with Konika Mukherjee (Principal Educator & CEO, Universe Invedors) — Hindustani Classical, Rabindra Sangeet, AI Singing Guru & Virtual Riyaz Studio.',
     ctaRiyaz: 'Open Riyaz & AI Guru',
-    ctaBook: 'Book Trial Class',
+    ctaBook: 'Book Free Trial Class',
     ctaFlutter: 'Full Classroom App',
     vr: 'Enter VR Sanctum',
     veena: 'Play Sacred Veena',
@@ -342,10 +342,10 @@ const COPY = {
   bn: {
     eyebrow: 'মা সরস্বতী মন্দির · শাস্ত্রীয় সংগীত ও আধুনিক AI রেওয়াজ',
     title: 'কণিকা মিউজিক অ্যাকাডেমি',
-    vision: 'যেখানে সংগীতের সাথে দেবত্বের মিলন — অনুভব করুন, শিখুন, পরিবেশন করুন ও দক্ষ হোন।',
-    sub: 'কণিকা মুখার্জী (প্রতিষ্ঠাতা অধ্যক্ষা ও সিইও, ইউনিভার্স ইনভেডরস) — AI সিংগিং গুরু, ভার্চুয়াল রেওয়াজ স্টুডিও, 3D কনসার্ট হল ও শাস্ত্রীয় সংগীত শিক্ষাকেন্দ্র।',
+    vision: 'যেখানে সংগীতের সাথে দেবত্বের মিলন — অনলাইনে শাস্ত্রীয় সংগীত ও রবীন্দ্রসঙ্গীত শিখুন।',
+    sub: 'কণিকা মুখার্জী (প্রতিষ্ঠাতা অধ্যক্ষা ও সিইও, ইউনিভার্স ইনভেডরস) — অনলাইন শাস্ত্রীয় সংগীত, রবীন্দ্রসঙ্গীত, AI সিংগিং গুরু ও ভার্চুয়াল রেওয়াজ স্টুডিও।',
     ctaRiyaz: 'AI গুরু ও রেওয়াজ স্টুডিও',
-    ctaBook: 'ট্রায়াল ক্লাস বুক করুন',
+    ctaBook: 'ফ্রি ট্রায়াল ক্লাস বুক করুন',
     ctaFlutter: 'ক্লাসরুম অ্যাপ খুলুন',
     vr: 'VR মন্দির দর্শন',
     veena: 'পবিত্র বীণা সুর',
@@ -354,10 +354,10 @@ const COPY = {
   hi: {
     eyebrow: 'माँ सरस्वती गर्भगृह · शास्त्रीय संगीत एवं AI रियाज़ मंच',
     title: 'कनिका म्यूज़िक अकादमी',
-    vision: 'जहाँ संगीत और दिव्यता का मिलन होता है — अनुभव करें, सीखें, प्रस्तुत करें और पारंगत बनें।',
-    sub: 'कनिका मुखर्जी (संस्थापक आचार्या एवं सीईओ, यूनिवर्स इन्वेडर्स) — AI सिंगिंग गुरु, वर्चुअल रियाज़ स्टूडियो, 3D कॉन्सर्ट हॉल और संगीत अकादमी।',
+    vision: 'जहाँ संगीत और दिव्यता का मिलन होता है — ऑनलाइन शास्त्रीय संगीत व रवीन्द्र संगीत सीखें।',
+    sub: 'कनिका मुखर्जी (संस्थापक आचार्या एवं सीईओ, यूनिवर्स इन्वेडर्स) — ऑनलाइन शास्त्रीय संगीत, रवीन्द्र संगीत, AI सिंगिंग गुरु व वर्चुअल रियाज़ स्टूडियो।',
     ctaRiyaz: 'AI गुरु व रियाज़ स्टूडियो',
-    ctaBook: 'ट्रायल क्लास बुक करें',
+    ctaBook: 'फ्री ट्रायल क्लास बुक करें',
     ctaFlutter: 'क्लासरूम ऐप खोलें',
     vr: 'VR मंदिर दर्शन',
     veena: 'दिव्य वीणा नाद',
@@ -507,7 +507,7 @@ export default function SaraswatiSanctum3D({ theme = 'ultra', lang, capabilities
 
       {/* Collapsible 3D & Audio Settings (Relocated out of mobile hero chrome per Shiva 2 P0.1) */}
       <details className="kma-3d-controls">
-        <summary>✨ 3D &amp; Audio Experience Settings</summary>
+        <summary>✨ 3D &amp; Audio Experience Settings ▾</summary>
         <div className="kma-3d-controls-bar">
           <button type="button" className="kma-chip" onClick={() => audioSynth.playVeenaChime()}>
             🪕 {t.veena}
