@@ -94,7 +94,7 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (submitState === 'submitting') return
+    if (submitState === 'submitting' || submitState === 'success') return
 
     const safeType = APPROVED_ENQUIRY_TYPES.includes(form.type) ? form.type : 'Trial Class Booking'
     const safeCourse = APPROVED_PROGRAMMES.includes(form.course) ? form.course : APPROVED_PROGRAMMES[0]
@@ -108,7 +108,7 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
       `\nGuardian Consent Verified: Yes`
 
     setSubmitState('submitting')
-    setSubmitMessage('Submitting your free trial request...')
+    setSubmitMessage('Submitting your request...')
 
     try {
       const r = await fetch('https://universeinvedors.tech/api/leads', {
@@ -126,10 +126,15 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
       const d = r.ok ? await r.json().catch(() => null) : null
       if (r.ok && d && d.success) {
         setSubmitState('success')
-        setSubmitMessage('Free trial request received! Our admissions desk will contact you shortly to confirm your slot.')
+        setSubmitMessage(
+          safeType === 'Trial Class Booking'
+            ? 'Free trial request received! Our admissions desk will contact you shortly to confirm your slot.'
+            : 'Enquiry received! Our admissions desk will contact you shortly.'
+        )
         try {
           if (typeof window.gtag === 'function') {
-            window.gtag('event', 'trial_booking_submitted', {
+            const eventName = safeType === 'Trial Class Booking' ? 'trial_booking_submitted' : 'academy_enquiry_submitted'
+            window.gtag('event', eventName, {
               enquiry_type: safeType,
               programme: safeCourse,
               learning_mode: safeMode,
@@ -336,11 +341,11 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
               <button
                 type="submit"
                 data-testid="trial-submit"
-                disabled={submitState === 'submitting'}
+                disabled={submitState === 'submitting' || submitState === 'success'}
                 aria-busy={submitState === 'submitting'}
                 className="kma-btn kma-btn-gold"
               >
-                {submitState === 'submitting' ? 'Submitting...' : 'Request My Free Trial'}
+                {submitState === 'submitting' ? 'Submitting...' : submitState === 'success' ? 'Request Received ✓' : 'Request My Free Trial'}
               </button>
               <a className="kma-btn kma-btn-ghost" href="https://wa.me/918918487914?text=Namaskar%20Konika%20Music%20Academy%2C%20I%20would%20like%20to%20book%20a%20trial%20music%20class." target="_blank" rel="noopener noreferrer">
                 💬 WhatsApp Admissions
