@@ -1,12 +1,13 @@
-import { useState, useMemo, useEffect } from 'react'
-import PersistentSkybox360 from './components/PersistentSkybox360'
-import SaraswatiSanctum3D from './components/SaraswatiSanctum3D'
+import { useState, useMemo, useEffect, lazy, Suspense } from 'react'
 import AiSingingGuru from './components/AiSingingGuru'
 import VirtualRiyazStudio from './components/VirtualRiyazStudio'
-import VirtualConcertHall3D from './components/VirtualConcertHall3D'
 import MusicAcademyHub from './components/MusicAcademyHub'
-import SangeetGuruBot3D from './components/SangeetGuruBot3D'
 import { detectGraphicsCapabilities } from './utils/graphicsTier'
+
+const PersistentSkybox360 = lazy(() => import('./components/PersistentSkybox360'))
+const SaraswatiSanctum3D = lazy(() => import('./components/SaraswatiSanctum3D'))
+const VirtualConcertHall3D = lazy(() => import('./components/VirtualConcertHall3D'))
+const SangeetGuruBot3D = lazy(() => import('./components/SangeetGuruBot3D'))
 
 const VALID_THEMES = ['ultra', 'dark', 'light']
 const THEME_META = [
@@ -62,7 +63,9 @@ export default function App() {
 
   return (
     <div className="kma-app-root" style={{ position: 'relative' }}>
-      <PersistentSkybox360 enabled={tierKey !== 'calm'} theme={theme} />
+      <Suspense fallback={null}>
+        <PersistentSkybox360 enabled={tierKey !== 'calm'} theme={theme} />
+      </Suspense>
       <div style={{ position: 'relative', zIndex: 2 }}>
       <header className="kma-nav">
         <div className="kma-wrap kma-nav-inner">
@@ -126,14 +129,16 @@ export default function App() {
       </header>
 
       <main>
-        <SaraswatiSanctum3D
-          theme={theme}
-          lang={lang}
-          capabilities={capabilities}
-          tierKey={tierKey}
-          onChangeTier={setTierKey}
-          onLaunchFlutter={launchFlutterAcademy}
-        />
+        <Suspense fallback={<section style={{ minHeight: '72vh' }} aria-label="Loading 3D Sanctum" />}>
+          <SaraswatiSanctum3D
+            theme={theme}
+            lang={lang}
+            capabilities={capabilities}
+            tierKey={tierKey}
+            onChangeTier={setTierKey}
+            onLaunchFlutter={launchFlutterAcademy}
+          />
+        </Suspense>
         <AiSingingGuru
           lang={lang}
           tonicSa={tonicSa}
@@ -150,7 +155,9 @@ export default function App() {
           bpm={bpm}
           onChangeBpm={setBpm}
         />
-        <VirtualConcertHall3D tierKey={tierKey} onLaunchFlutter={launchFlutterAcademy} />
+        <Suspense fallback={<section style={{ minHeight: 320 }} aria-label="Loading 3D Concert Hall" />}>
+          <VirtualConcertHall3D tierKey={tierKey} onLaunchFlutter={launchFlutterAcademy} />
+        </Suspense>
         <MusicAcademyHub recentSessions={recentSessions} />
       </main>
 
@@ -167,7 +174,9 @@ export default function App() {
           </div>
         </div>
       </footer>
-      <SangeetGuruBot3D lang={lang} />
+      <Suspense fallback={null}>
+        <SangeetGuruBot3D lang={lang} />
+      </Suspense>
       </div>
     </div>
   )
