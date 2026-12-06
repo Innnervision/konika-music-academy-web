@@ -39,7 +39,8 @@ export default function App() {
   const [bpm, setBpm] = useState(96)
   const [menuOpen, setMenuOpen] = useState(false)
   const [recentSessions, setRecentSessions] = useState([])
-  const [immersive3D, setImmersive3D] = useState(false)
+  const [immersive3D, setImmersive3D] = useState(true)
+  const [recommendedCourse, setRecommendedCourse] = useState('')
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -154,6 +155,7 @@ export default function App() {
           ragaId={ragaId}
           bpm={bpm}
           onSessionLogged={(entry) => setRecentSessions((prev) => [entry, ...prev])}
+          onRecommendCourse={setRecommendedCourse}
         />
         <VirtualRiyazStudio
           lang={lang}
@@ -168,7 +170,7 @@ export default function App() {
             <VirtualConcertHall3D tierKey={tierKey} onLaunchFlutter={launchFlutterAcademy} />
           </Suspense>
         )}
-        <MusicAcademyHub recentSessions={recentSessions} />
+        <MusicAcademyHub recentSessions={recentSessions} recommendedCourse={recommendedCourse} />
       </main>
 
       <footer className="kma-footer">

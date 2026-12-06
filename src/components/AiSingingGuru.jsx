@@ -10,7 +10,16 @@ import {
 
 const STORAGE_KEY = 'kma_ai_guru_progress_v1'
 
-export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bpm, onSessionLogged }) {
+const GOAL_TO_COURSE = [
+  { id: 'classical', label: 'Classical Raga & Voice Culture', course: 'Hindustani Classical Vocal (₹1,600/mo)' },
+  { id: 'rabindra', label: 'Rabindra Sangeet & Nazrul Geeti', course: 'Rabindra Sangeet & Nazrul Geeti (₹1,500/mo)' },
+  { id: 'instrument', label: 'Harmonium / Keyboard / Guitar', course: 'Harmonium / Keyboard / Guitar (₹1,800/mo)' },
+  { id: 'kids', label: 'Young Musicians (Ages 6–14)', course: 'Young Musicians Foundation — Ages 6–14 (₹1,200/mo)' },
+  { id: 'coaching', label: '1-on-1 Audition / Recital', course: '1-on-1 Recital / Audition Mentorship' },
+]
+
+export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bpm, onSessionLogged, onRecommendCourse }) {
+  const [goalId, setGoalId] = useState('classical')
   const [micActive, setMicActive] = useState(false)
   const [demoActive, setDemoActive] = useState(false)
   const [statusMsg, setStatusMsg] = useState('Microphone is OFF. Click below to grant explicit permission.')
@@ -275,9 +284,33 @@ export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bp
                   Your Instant 7-Day Personalized Riyaz Blueprint
                 </strong>
               </div>
-              <a href="#enrol" className="kma-btn kma-btn-gold" style={{ minHeight: 40, padding: '8px 16px', fontSize: '0.82rem' }}>
-                🎼 Book Trial With This Plan
+              <a
+                href="#enrol"
+                className="kma-btn kma-btn-gold"
+                style={{ minHeight: 40, padding: '8px 16px', fontSize: '0.82rem' }}
+                onClick={() => {
+                  const matched = GOAL_TO_COURSE.find((g) => g.id === goalId) || GOAL_TO_COURSE[0]
+                  onRecommendCourse?.(matched.course)
+                }}
+              >
+                🎼 Book Trial: {(GOAL_TO_COURSE.find((g) => g.id === goalId) || GOAL_TO_COURSE[0]).course.split(' (')[0]}
               </a>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }} role="group" aria-label="Select your learning goal for course recommendation">
+              {GOAL_TO_COURSE.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  className={`kma-chip ${goalId === g.id ? 'active' : ''}`}
+                  aria-pressed={goalId === g.id}
+                  onClick={() => {
+                    setGoalId(g.id)
+                    onRecommendCourse?.(g.course)
+                  }}
+                >
+                  {g.label}
+                </button>
+              ))}
             </div>
             <div className="kma-grid-3" style={{ gap: 10 }}>
               <div className="kma-metric">

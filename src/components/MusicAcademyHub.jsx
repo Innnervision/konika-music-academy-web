@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 
 const COURSES = [
   { tag: 'VOCAL FOUNDATION & RAGA', name: 'Hindustani Classical Vocal', fee: '₹1,600 / month ($28 Intl) · 2 classes/wk', desc: 'Voice culture (Akar & Alankar), Shruti accuracy, Yaman/Bhairav/Bihag Bandishes, Taans, and graded diploma preparation.', batch: 'Tue & Fri (6:30 PM IST) / Sun Morning' },
@@ -47,7 +47,7 @@ const APPROVED_MODES = [
   'Offline Classroom Batch (West Bengal)',
 ]
 
-export default function MusicAcademyHub({ recentSessions = [] }) {
+export default function MusicAcademyHub({ recentSessions = [], recommendedCourse = '' }) {
   const [lessons, setLessons] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(DASH_KEY) || 'null')
@@ -78,6 +78,12 @@ export default function MusicAcademyHub({ recentSessions = [] }) {
   })
   const [submitState, setSubmitState] = useState('idle') // 'idle' | 'submitting' | 'success' | 'error'
   const [submitMessage, setSubmitMessage] = useState('')
+
+  useEffect(() => {
+    if (recommendedCourse && APPROVED_PROGRAMMES.includes(recommendedCourse)) {
+      setForm((f) => ({ ...f, course: recommendedCourse }))
+    }
+  }, [recommendedCourse])
 
   const toggleLesson = (id) => {
     const next = lessons.map((l) => (l.id === id ? { ...l, done: !l.done } : l))
