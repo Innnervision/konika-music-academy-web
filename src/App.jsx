@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, lazy, Suspense } from 'react'
 import AiSingingGuru from './components/AiSingingGuru'
 import VirtualRiyazStudio from './components/VirtualRiyazStudio'
 import MusicAcademyHub from './components/MusicAcademyHub'
+import StaticConservatoryHero from './components/StaticConservatoryHero'
 import { detectGraphicsCapabilities } from './utils/graphicsTier'
 
 const PersistentSkybox360 = lazy(() => import('./components/PersistentSkybox360'))
@@ -38,6 +39,7 @@ export default function App() {
   const [bpm, setBpm] = useState(96)
   const [menuOpen, setMenuOpen] = useState(false)
   const [recentSessions, setRecentSessions] = useState([])
+  const [immersive3D, setImmersive3D] = useState(false)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -63,15 +65,17 @@ export default function App() {
 
   return (
     <div className="kma-app-root" style={{ position: 'relative' }}>
-      <Suspense fallback={null}>
-        <PersistentSkybox360 enabled={tierKey !== 'calm'} theme={theme} />
-      </Suspense>
+      {immersive3D && (
+        <Suspense fallback={null}>
+          <PersistentSkybox360 enabled={tierKey !== 'calm'} theme={theme} />
+        </Suspense>
+      )}
       <div style={{ position: 'relative', zIndex: 2 }}>
       <header className="kma-nav">
         <div className="kma-wrap kma-nav-inner">
           <a href="#top" className="kma-brand">
             <img src="/assets/assets/images/teacher/konika_logo.png" alt="Konika Music Academy" width="32" height="32" />
-            <span>KANIKA MUSIC ACADEMY</span>
+            <span>KONIKA MUSIC ACADEMY</span>
           </a>
 
           <button
@@ -129,16 +133,20 @@ export default function App() {
       </header>
 
       <main>
-        <Suspense fallback={<section style={{ minHeight: '72vh' }} aria-label="Loading 3D Sanctum" />}>
-          <SaraswatiSanctum3D
-            theme={theme}
-            lang={lang}
-            capabilities={capabilities}
-            tierKey={tierKey}
-            onChangeTier={setTierKey}
-            onLaunchFlutter={launchFlutterAcademy}
-          />
-        </Suspense>
+        {immersive3D ? (
+          <Suspense fallback={<StaticConservatoryHero theme={theme} onEnable3D={() => setImmersive3D(true)} />}>
+            <SaraswatiSanctum3D
+              theme={theme}
+              lang={lang}
+              capabilities={capabilities}
+              tierKey={tierKey}
+              onChangeTier={setTierKey}
+              onLaunchFlutter={launchFlutterAcademy}
+            />
+          </Suspense>
+        ) : (
+          <StaticConservatoryHero theme={theme} onEnable3D={() => setImmersive3D(true)} />
+        )}
         <AiSingingGuru
           lang={lang}
           tonicSa={tonicSa}
@@ -155,9 +163,11 @@ export default function App() {
           bpm={bpm}
           onChangeBpm={setBpm}
         />
-        <Suspense fallback={<section style={{ minHeight: 320 }} aria-label="Loading 3D Concert Hall" />}>
-          <VirtualConcertHall3D tierKey={tierKey} onLaunchFlutter={launchFlutterAcademy} />
-        </Suspense>
+        {immersive3D && (
+          <Suspense fallback={<section style={{ minHeight: 320 }} aria-label="Loading 3D Concert Hall" />}>
+            <VirtualConcertHall3D tierKey={tierKey} onLaunchFlutter={launchFlutterAcademy} />
+          </Suspense>
+        )}
         <MusicAcademyHub recentSessions={recentSessions} />
       </main>
 
@@ -174,9 +184,11 @@ export default function App() {
           </div>
         </div>
       </footer>
-      <Suspense fallback={null}>
-        <SangeetGuruBot3D lang={lang} />
-      </Suspense>
+      {immersive3D && (
+        <Suspense fallback={null}>
+          <SangeetGuruBot3D lang={lang} />
+        </Suspense>
+      )}
       </div>
     </div>
   )
