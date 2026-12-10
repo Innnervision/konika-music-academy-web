@@ -1,8 +1,54 @@
 import { useState, useRef, useEffect } from 'react'
-import { SWARAS_12, RAGAS, TAALS } from '../utils/musicTheory'
+import { SWARAS_12, RAGAS, TAALS, generateAlankarDrills } from '../utils/musicTheory'
 import { audioSynth } from '../utils/audioSynth'
 
+const RIYAZ_COPY = {
+  en: {
+    eyebrow: 'VIRTUAL RIYAZ STUDIO · TANPURA · TABLA · HARMONIUM · RAGA · ALANKAR · RECORDER',
+    title: 'Interactive Conservatory Riyaz Instruments',
+    tanpuraTabla: '🪕 Digital Tanpura & 🥁 Classical Tabla',
+    startTanpura: '▶ Start Digital Tanpura',
+    stopTanpura: '⏹️ Stop Tanpura',
+    playTaal: '▶ Play Tabla Taal',
+    stopTaal: '⏹️ Stop Taal',
+    ragaTitle: '🎼 Raga Practice, Alankar Drills & 🎙️ Local Voice Recorder',
+    playScale: '▶ Play Arohana–Avarohana',
+    startRec: '⏺️ Record Riyaz Locally',
+    stopRec: '⏹️ Stop Recording',
+    harmoniumTitle: '🎹 Virtual Harmonium (13-Swara Saptak · Click to Play)',
+  },
+  bn: {
+    eyebrow: 'ভার্চুয়াল রেওয়াজ স্টুডিও · তানপুরা · তবলা · হারমোনিয়াম · রাগ · অলঙ্কার · রেকর্ডার',
+    title: 'ইন্টারেক্টিভ শাস্ত্রীয় রেওয়াজ যন্ত্র',
+    tanpuraTabla: '🪕 ডিজিটাল তানপুরা ও 🥁 শাস্ত্রীয় তবলা',
+    startTanpura: '▶ তানপুরা চালু করুন',
+    stopTanpura: '⏹️ তানপুরা বন্ধ করুন',
+    playTaal: '▶ তবলা তাল বাজান',
+    stopTaal: '⏹️ তাল বন্ধ করুন',
+    ragaTitle: '🎼 রাগ অভ্যাস, অলঙ্কার ও 🎙️ লোকাল ভয়েস রেকর্ডার',
+    playScale: '▶ আরোহণ–অবরোহণ শুনুন',
+    startRec: '⏺️ লোকাল রেওয়াজ রেকর্ড করুন',
+    stopRec: '⏹️ রেকর্ডিং বন্ধ করুন',
+    harmoniumTitle: '🎹 ভার্চুয়াল হারমোনিয়াম (১৩-স্বর সপ্তক · ক্লিক করে বাজান)',
+  },
+  hi: {
+    eyebrow: 'वर्चुअल रियाज़ स्टूडियो · तानपुरा · तबला · हारमोनियम · राग · अलंकार · रिकॉर्डर',
+    title: 'इंटरैक्टिव शास्त्रीय रियाज़ वाद्ययंत्र',
+    tanpuraTabla: '🪕 डिजिटल तानपुरा एवं 🥁 शास्त्रीय तबला',
+    startTanpura: '▶ तानपुरा शुरू करें',
+    stopTanpura: '⏹️ तानपुरा बंद करें',
+    playTaal: '▶ तबला ताल बजाएँ',
+    stopTaal: '⏹️ ताल बंद करें',
+    ragaTitle: '🎼 राग अभ्यास, अलंकार व 🎙️ लोकल वॉइस रिकॉर्डर',
+    playScale: '▶ आरोह–अवरोह सुनें',
+    startRec: '⏺️ लोकल रियाज़ रिकॉर्ड करें',
+    stopRec: '⏹️ रिकॉर्डिंग रोकें',
+    harmoniumTitle: '🎹 वर्चुअल हारमोनियम (13-स्वर सप्तक · क्लिक कर बजाएँ)',
+  },
+}
+
 export default function VirtualRiyazStudio({ lang, tonicSa, ragaId, onChangeRaga, bpm, onChangeBpm }) {
+  const t = RIYAZ_COPY[lang] || RIYAZ_COPY.en
   const [tanpuraOn, setTanpuraOn] = useState(false)
   const [taalId, setTaalId] = useState('teentaal')
   const [taalPlaying, setTaalPlaying] = useState(false)
@@ -13,11 +59,18 @@ export default function VirtualRiyazStudio({ lang, tonicSa, ragaId, onChangeRaga
   const [recMsg, setRecMsg] = useState('Voice recorder is OFF — uses explicit permission & stays 100% local.')
 
   const taalTimerRef = useRef(null)
+  const scaleTimersRef = useRef([])
   const mediaRecRef = useRef(null)
   const chunksRef = useRef([])
 
-  const currentTaal = TAALS.find((t) => t.id === taalId) || TAALS[0]
+  const currentTaal = TAALS.find((tl) => tl.id === taalId) || TAALS[0]
   const currentRaga = RAGAS.find((r) => r.id === ragaId) || RAGAS[0]
+  const alankars = generateAlankarDrills(ragaId, lang)
+
+  const clearScaleTimers = () => {
+    scaleTimersRef.current.forEach((id) => clearTimeout(id))
+    scaleTimersRef.current = []
+  }
 
   useEffect(() => {
     if (tanpuraOn) {
@@ -25,8 +78,42 @@ export default function VirtualRiyazStudio({ lang, tonicSa, ragaId, onChangeRaga
     }
   }, [tonicSa, tanpuraOn])
 
+  // Live BPM/Taal rescheduling + P0 Zero-Background-Audio visibility pause
   useEffect(() => {
+    if (!taalPlaying) return
+    let idx = 0
+    const playStep = () => {
+      const bol = currentTaal.bols[idx % currentTaal.beats]
+      setActiveBeat(idx % currentTaal.beats)
+      audioSynth.playTablaBol(bol, tonicSa)
+      idx += 1
+    }
+    playStep()
+    taalTimerRef.current = setInterval(playStep, Math.round(60000 / Math.max(48, Math.min(180, bpm))))
     return () => {
+      if (taalTimerRef.current) {
+        clearInterval(taalTimerRef.current)
+        taalTimerRef.current = null
+      }
+    }
+  }, [taalPlaying, bpm, currentTaal, tonicSa])
+
+  useEffect(() => {
+    const onVis = () => {
+      if (document.hidden) {
+        clearScaleTimers()
+        if (taalTimerRef.current) {
+          clearInterval(taalTimerRef.current)
+          taalTimerRef.current = null
+        }
+        setTaalPlaying(false)
+        setActiveBeat(-1)
+      }
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      document.removeEventListener('visibilitychange', onVis)
+      clearScaleTimers()
       if (taalTimerRef.current) clearInterval(taalTimerRef.current)
       audioSynth.stopTanpura()
     }
@@ -39,21 +126,10 @@ export default function VirtualRiyazStudio({ lang, tonicSa, ragaId, onChangeRaga
 
   const toggleTaal = () => {
     if (taalPlaying) {
-      clearInterval(taalTimerRef.current)
-      taalTimerRef.current = null
       setTaalPlaying(false)
       setActiveBeat(-1)
       return
     }
-    let idx = 0
-    const playStep = () => {
-      const bol = currentTaal.bols[idx % currentTaal.beats]
-      setActiveBeat(idx % currentTaal.beats)
-      audioSynth.playTablaBol(bol, tonicSa)
-      idx += 1
-    }
-    playStep()
-    taalTimerRef.current = setInterval(playStep, Math.round(60000 / Math.max(48, Math.min(180, bpm))))
     setTaalPlaying(true)
   }
 
@@ -65,10 +141,11 @@ export default function VirtualRiyazStudio({ lang, tonicSa, ragaId, onChangeRaga
   }
 
   const playRagaScale = () => {
+    clearScaleTimers()
     const notes = [...currentRaga.arohana, ...currentRaga.avarohana]
-    notes.forEach((semi, idx) => {
-      setTimeout(() => playHarmoniumKey(semi), idx * 340)
-    })
+    scaleTimersRef.current = notes.map((semi, idx) =>
+      setTimeout(() => playHarmoniumKey(semi), idx * 340),
+    )
   }
 
   const toggleRecording = async () => {
@@ -107,19 +184,19 @@ export default function VirtualRiyazStudio({ lang, tonicSa, ragaId, onChangeRaga
   return (
     <section id="riyaz-studio" className="kma-section">
       <div className="kma-wrap">
-        <p className="kma-eyebrow">VIRTUAL RIYAZ STUDIO · TANPURA · TABLA · HARMONIUM · RAGA · RECORDER</p>
-        <h2 className="kma-h2">Interactive Conservatory Riyaz Instruments</h2>
+        <p className="kma-eyebrow">{t.eyebrow}</p>
+        <h2 className="kma-h2">{t.title}</h2>
 
         <div className="kma-grid-2">
           {/* Digital Tanpura + Interactive Tabla */}
           <div className="kma-card">
-            <h3 className="kma-h3">🪕 Digital Tanpura &amp; 🥁 Classical Tabla</h3>
+            <h3 className="kma-h3">{t.tanpuraTabla}</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '10px 0 14px' }}>
               <button type="button" className={`kma-btn ${tanpuraOn ? 'kma-btn-pink' : 'kma-btn-gold'}`} onClick={toggleTanpura}>
-                {tanpuraOn ? '⏹️ Stop Tanpura' : '▶ Start Digital Tanpura'}
+                {tanpuraOn ? t.stopTanpura : t.startTanpura}
               </button>
               <button type="button" className={`kma-btn ${taalPlaying ? 'kma-btn-pink' : 'kma-btn-ghost'}`} onClick={toggleTaal}>
-                {taalPlaying ? '⏹️ Stop Taal' : '▶ Play Tabla Taal'}
+                {taalPlaying ? t.stopTaal : t.playTaal}
               </button>
             </div>
 
@@ -169,27 +246,34 @@ export default function VirtualRiyazStudio({ lang, tonicSa, ragaId, onChangeRaga
             </div>
           </div>
 
-          {/* Raga Practice + Voice Recorder */}
+          {/* Raga Practice + Alankar Drills + Voice Recorder */}
           <div className="kma-card">
-            <h3 className="kma-h3">🎼 Raga Practice &amp; 🎙️ Local Voice Recorder</h3>
+            <h3 className="kma-h3">{t.ragaTitle}</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '10px 0 12px' }}>
               <select value={ragaId} onChange={(e) => onChangeRaga(e.target.value)} className="kma-select-inline" aria-label="Select Raga scale for practice">
-                {RAGAS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                {RAGAS.map((r) => <option key={r.id} value={r.id}>{lang === 'bn' ? `${r.bnName} (${r.name})` : lang === 'hi' ? `${r.hiName} (${r.name})` : r.name}</option>)}
               </select>
               <button type="button" className="kma-chip" onClick={playRagaScale}>
-                ▶ Play Arohana–Avarohana
+                {t.playScale}
               </button>
             </div>
-            <div style={{ fontSize: '0.84rem', color: '#e5d7f5', lineHeight: 1.65, marginBottom: 14 }}>
+            <div style={{ fontSize: '0.84rem', color: '#e5d7f5', lineHeight: 1.65, marginBottom: 10 }}>
               <div><strong style={{ color: '#fde68a' }}>Prahar:</strong> {currentRaga.prahar} · <strong style={{ color: '#fde68a' }}>Vadi/Samvadi:</strong> {currentRaga.vadi} / {currentRaga.samvadi}</div>
               <div><strong style={{ color: '#fde68a' }}>Rasa:</strong> {currentRaga.rasa}</div>
               <div style={{ marginTop: 4 }}>{currentRaga.tip}</div>
+            </div>
+            <div style={{ display: 'grid', gap: 6, marginBottom: 12, padding: 10, borderRadius: 10, background: 'rgba(245,200,66,0.06)', border: '1px solid rgba(245,200,66,0.2)' }}>
+              {alankars.map((al) => (
+                <div key={al.id} style={{ fontSize: '0.76rem', color: '#fff8ec' }}>
+                  <strong style={{ color: '#fde68a' }}>{al.title}:</strong> {al.pattern}
+                </div>
+              ))}
             </div>
 
             <div style={{ borderTop: '1px solid rgba(245,200,66,0.2)', paddingTop: 12 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                 <button type="button" className={`kma-btn ${recording ? 'kma-btn-pink' : 'kma-btn-ghost'}`} onClick={toggleRecording}>
-                  {recording ? '⏹️ Stop Recording' : '⏺️ Record Riyaz Locally'}
+                  {recording ? t.stopRec : t.startRec}
                 </button>
                 {audioUrl && (
                   <a href={audioUrl} download="kanika-riyaz-recording.webm" className="kma-chip" style={{ textDecoration: 'none' }}>
@@ -206,7 +290,7 @@ export default function VirtualRiyazStudio({ lang, tonicSa, ragaId, onChangeRaga
         {/* Full 13-Key Virtual Harmonium */}
         <div className="kma-card" style={{ marginTop: 18 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-            <h3 className="kma-h3" style={{ margin: 0 }}>🎹 Virtual Harmonium (13-Swara Saptak · Click to Play)</h3>
+            <h3 className="kma-h3" style={{ margin: 0 }}>{t.harmoniumTitle}</h3>
             <span style={{ fontSize: '0.78rem', color: '#fde68a' }}>
               Active Raga Notes Highlighted in Gold ({currentRaga.name})
             </span>

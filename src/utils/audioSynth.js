@@ -10,6 +10,33 @@ class ConservatoryAudioSynth {
     this.tanpuraNodes = null
     this.tanpuraOn = false
     this.tonicSa = 277.18
+    this.pausedByVisibility = false
+    this._bindVisibilityGuard()
+  }
+
+  // P0 Zero-Background-Audio Guard: immediately suspend WebAudio when tab is hidden/minimized
+  _bindVisibilityGuard() {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return
+    const suspendAll = () => {
+      if (this.ctx && this.ctx.state === 'running') {
+        this.pausedByVisibility = true
+        this.ctx.suspend().catch(() => {})
+      }
+    }
+    const resumeIfNeeded = () => {
+      if (this.pausedByVisibility && this.ctx && this.ctx.state === 'suspended' && this.tanpuraOn) {
+        this.pausedByVisibility = false
+        this.ctx.resume().catch(() => {})
+      }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) suspendAll()
+      else resumeIfNeeded()
+    })
+    window.addEventListener('pagehide', () => {
+      this.stopTanpura()
+      suspendAll()
+    })
   }
 
   ensureContext() {

@@ -171,72 +171,157 @@ export const TAALS = [
   },
 ]
 
-// Pure autocorrelation DSP pitch detector (returns fundamental Hz or -1 for silence/noise)
-export function detectPitchAutocorrelation(buffer, sampleRate) {
+// YIN Fundamental Frequency Estimator (cumulative mean normalized difference + parabolic interpolation)
+// Eliminates octave-jump errors on harmonic-rich Indian classical vocal timbres.
+export function detectPitchYin(buffer, sampleRate, threshold = 0.15) {
   const size = buffer.length
+  if (size < 64) return { freq: -1, confidence: 0 }
+
   let rms = 0
   for (let i = 0; i < size; i++) {
     rms += buffer[i] * buffer[i]
   }
   rms = Math.sqrt(rms / size)
-  if (rms < 0.012) return -1
+  if (rms < 0.012) return { freq: -1, confidence: 0 }
 
-  // Trim quiet leading/trailing edges for cleaner peak detection
-  let r1 = 0
-  let r2 = size - 1
-  const threshold = 0.18
-  for (let i = 0; i < size / 2; i++) {
-    if (Math.abs(buffer[i]) < threshold) {
-      r1 = i
-      break
-    }
-  }
-  for (let i = 1; i < size / 2; i++) {
-    if (Math.abs(buffer[size - i]) < threshold) {
-      r2 = size - i
-      break
-    }
-  }
-  const sliced = buffer.slice(r1, r2)
-  const n = sliced.length
-  if (n < 64) return -1
+  const half = Math.floor(size / 2)
+  const minTau = Math.max(2, Math.floor(sampleRate / 1100))
+  const maxTau = Math.min(half - 1, Math.ceil(sampleRate / 65))
+  if (maxTau <= minTau) return { freq: -1, confidence: 0 }
 
-  const c = new Float32Array(n)
-  for (let lag = 0; lag < n; lag++) {
+  const diff = new Float32Array(maxTau + 1)
+  for (let tau = 1; tau <= maxTau; tau++) {
     let sum = 0
-    for (let i = 0; i < n - lag; i++) {
-      sum += sliced[i] * sliced[i + lag]
+    for (let i = 0; i < half; i++) {
+      const delta = buffer[i] - buffer[i + tau]
+      sum += delta * delta
     }
-    c[lag] = sum
+    diff[tau] = sum
   }
 
-  let d = 0
-  while (d + 1 < n && c[d] > c[d + 1]) d++
+  const cmndf = new Float32Array(maxTau + 1)
+  cmndf[0] = 1
+  let runningSum = 0
+  for (let tau = 1; tau <= maxTau; tau++) {
+    runningSum += diff[tau]
+    cmndf[tau] = runningSum > 0 ? (diff[tau] * tau) / runningSum : 1
+  }
 
-  let maxVal = -1
-  let maxPos = -1
-  for (let i = d; i < n; i++) {
-    if (c[i] > maxVal) {
-      maxVal = c[i]
-      maxPos = i
+  let tauEstimate = -1
+  for (let tau = minTau; tau <= maxTau; tau++) {
+    if (cmndf[tau] < threshold) {
+      while (tau + 1 <= maxTau && cmndf[tau + 1] < cmndf[tau]) {
+        tau++
+      }
+      tauEstimate = tau
+      break
     }
   }
-  if (maxPos <= 0 || maxVal <= 0) return -1
 
-  // Parabolic interpolation for sub-sample precision
-  let T0 = maxPos
-  if (maxPos > 0 && maxPos < n - 1) {
-    const x1 = c[maxPos - 1]
-    const x2 = c[maxPos]
-    const x3 = c[maxPos + 1]
-    const a = (x1 + x3 - 2 * x2) / 2
-    const b = (x3 - x1) / 2
-    if (a) T0 = maxPos - b / (2 * a)
+  if (tauEstimate === -1) {
+    let minVal = 1
+    for (let tau = minTau; tau <= maxTau; tau++) {
+      if (cmndf[tau] < minVal) {
+        minVal = cmndf[tau]
+        tauEstimate = tau
+      }
+    }
+    if (minVal > 0.35 || tauEstimate === -1) return { freq: -1, confidence: 0 }
   }
 
-  const freq = sampleRate / T0
-  if (freq < 65 || freq > 1100) return -1
+  let betterTau = tauEstimate
+  if (tauEstimate > minTau && tauEstimate < maxTau) {
+    const s0 = cmndf[tauEstimate - 1]
+    const s1 = cmndf[tauEstimate]
+    const s2 = cmndf[tauEstimate + 1]
+    const denom = 2 * (2 * s1 - s2 - s0)
+    if (Math.abs(denom) > 1e-9) {
+      betterTau = tauEstimate + (s2 - s0) / denom
+    }
+  }
+
+  const freq = sampleRate / betterTau
+  if (freq < 65 || freq > 1100) return { freq: -1, confidence: 0 }
+  const confidence = Number(Math.max(0, Math.min(1, 1 - cmndf[tauEstimate])).toFixed(3))
+  return { freq, confidence }
+}
+
+// Backward-compatible pitch detector entry point powered by YIN DSP
+export function detectPitchAutocorrelation(buffer, sampleRate) {
+  const { freq } = detectPitchYin(buffer, sampleRate)
   return freq
+}
+
+// Evaluate whether a detected Swara belongs to the active Raga's permitted Swaras
+export function evaluateSwaraInRaga(swaraIndex, ragaId) {
+  const raga = RAGAS.find((r) => r.id === ragaId) || RAGAS[0]
+  const allowed = new Set([...raga.arohana, ...raga.avarohana].map((s) => ((s % 12) + 12) % 12))
+  const normalized = ((swaraIndex % 12) + 12) % 12
+  const swara = SWARAS_12[normalized]
+  const isAllowed = allowed.has(normalized)
+  return {
+    isAllowed,
+    ragaId: raga.id,
+    ragaName: raga.name,
+    swara,
+  }
+}
+
+// Compute vocal pitch stability score (0-100) and cents jitter (std-dev) from recent samples
+export function computeVocalStability(samples) {
+  if (!Array.isArray(samples) || samples.length < 3) {
+    return { stabilityScore: 0, jitterCents: 0, steadyRatio: 0 }
+  }
+  const centsList = samples.map((s) => Number(s.cents) || 0)
+  const mean = centsList.reduce((a, b) => a + b, 0) / centsList.length
+  const variance = centsList.reduce((acc, c) => acc + (c - mean) * (c - mean), 0) / centsList.length
+  const jitterCents = Number(Math.sqrt(variance).toFixed(1))
+  const steadyCount = centsList.filter((c) => Math.abs(c) <= 15).length
+  const steadyRatio = Math.round((steadyCount / centsList.length) * 100)
+  const stabilityScore = Math.max(0, Math.min(100, Math.round(100 - jitterCents * 2.4)))
+  return { stabilityScore, jitterCents, steadyRatio }
+}
+
+// Generate structured Alankar (Sargam pattern) drills strictly using the active Raga's Arohana
+export function generateAlankarDrills(ragaId, lang = 'en') {
+  const raga = RAGAS.find((r) => r.id === ragaId) || RAGAS[0]
+  const notes = raga.arohana
+  const labelFor = (semi) => {
+    const sw = SWARAS_12[((semi % 12) + 12) % 12]
+    const base = lang === 'bn' ? sw.bn : lang === 'hi' ? sw.hi : sw.en
+    return semi >= 12 ? `${base}'` : base
+  }
+  const makeTriplets = () => {
+    const seq = []
+    for (let i = 0; i <= notes.length - 3; i++) {
+      seq.push(`${labelFor(notes[i])}-${labelFor(notes[i + 1])}-${labelFor(notes[i + 2])}`)
+    }
+    return seq.join(' · ')
+  }
+  const makeQuads = () => {
+    const seq = []
+    for (let i = 0; i <= notes.length - 4; i++) {
+      seq.push(`${labelFor(notes[i])}-${labelFor(notes[i + 1])}-${labelFor(notes[i + 2])}-${labelFor(notes[i + 3])}`)
+    }
+    return seq.join(' · ')
+  }
+  return [
+    {
+      id: 'alankar-1',
+      title: lang === 'bn' ? 'অলঙ্কার ১ (সরল আরোহণ)' : lang === 'hi' ? 'अलंकार 1 (सरल आरोह)' : 'Alankar 1 (Pure Arohana)',
+      pattern: notes.map(labelFor).join(' – '),
+    },
+    {
+      id: 'alankar-2',
+      title: lang === 'bn' ? 'অলঙ্কার ২ (ত্রিস্বর গতি)' : lang === 'hi' ? 'अलंकार 2 (त्रिसवर गति)' : 'Alankar 2 (3-Note Triplets)',
+      pattern: makeTriplets(),
+    },
+    {
+      id: 'alankar-3',
+      title: lang === 'bn' ? 'অলঙ্কার ৩ (চতুঃস্বর বিস্তার)' : lang === 'hi' ? 'अलंकार 3 (चतुःस्वर विस्तार)' : 'Alankar 3 (4-Note Phrases)',
+      pattern: makeQuads(),
+    },
+  ]
 }
 
 export function analyzeFrequencyToSwara(freq, tonicSa = 277.18) {

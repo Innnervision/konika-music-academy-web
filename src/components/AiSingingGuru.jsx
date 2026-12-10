@@ -2,18 +2,78 @@ import { useState, useRef, useEffect } from 'react'
 import {
   TONIC_SCALES,
   RAGAS,
-  detectPitchAutocorrelation,
+  detectPitchYin,
   analyzeFrequencyToSwara,
   classifyVocalRange,
+  computeVocalStability,
+  evaluateSwaraInRaga,
   generateRiyazRecommendation,
 } from '../utils/musicTheory'
 
 const STORAGE_KEY = 'kma_ai_guru_progress_v1'
 
+const GURU_COPY = {
+  en: {
+    eyebrow: 'AI SINGING GURU · REAL-TIME YIN PITCH, SWARA, RAGA & STABILITY ANALYSIS',
+    title: 'AI Vocal Guru & Live Swara Pitch Analyzer',
+    lead: '100% browser-local YIN pitch detection with real-time Raga Swara validation, vocal stability scoring, and Bengali, Hindi, and English Riyaz coaching. Microphone activates only when you click Enable.',
+    enableMic: '🎙️ Enable Microphone & Analyze Voice',
+    stopMic: '⏹️ Stop Microphone',
+    startDemo: '✨ Safe Demo Analysis (No Mic)',
+    stopDemo: '⏹️ Stop Demo',
+    logProgress: '💾 Log Riyaz Progress',
+    tonicLabel: 'Tonic Sa:',
+    micOff: 'Microphone is OFF. Click below to grant explicit permission.',
+    micLive: 'Live YIN Pitch Detection Active — Sing sustained Sa, Re, Ga, Pa...',
+    micUnavailable: 'Microphone API unavailable in this browser. Try Safe Demo Mode below.',
+    micDenied: 'Microphone permission declined. You can use Safe Demo Mode anytime.',
+    inRaga: '✓ Valid Raga Swara',
+    outOfRaga: '⚠ Outside Raga Scale',
+    stabilityLabel: 'VOCAL STABILITY',
+  },
+  bn: {
+    eyebrow: 'এআই সিংগিং গুরু · রিয়েল-টাইম সুর, রাগ ও কণ্ঠ স্থিরতা বিশ্লেষণ',
+    title: 'এআই ভোকাল গুরু ও লাইভ স্বর-সুর বিশ্লেষক',
+    lead: '১০০% ব্রাউজার-লোকাল YIN সুর বিশ্লেষণ — রিয়েল-টাইম রাগ-স্বর যাচাই, কণ্ঠ স্থিরতা স্কোর এবং বাংলা, হিন্দি ও ইংরেজিতে রেওয়াজ নির্দেশনা। মাইক্রোফোন কেবল আপনার অনুমতিতে চালু হবে।',
+    enableMic: '🎙️ মাইক্রোফোন চালু করে সুর যাচাই করুন',
+    stopMic: '⏹️ মাইক্রোফোন বন্ধ করুন',
+    startDemo: '✨ সেফ ডেমো বিশ্লেষণ (মাইক ছাড়া)',
+    stopDemo: '⏹️ ডেমো বন্ধ করুন',
+    logProgress: '💾 রেওয়াজ অগ্রগতি সংরক্ষণ করুন',
+    tonicLabel: 'স্কেল (সা):',
+    micOff: 'মাইক্রোফোন বন্ধ আছে। চালু করতে নিচের বোতামে ক্লিক করুন।',
+    micLive: 'লাইভ YIN সুর বিশ্লেষণ চালু — স্থিরভাবে সা, রে, গা, পা গান...',
+    micUnavailable: 'এই ব্রাউজারে মাইক্রোফোন সাপোর্ট নেই। নিচে সেফ ডেমো ব্যবহার করুন।',
+    micDenied: 'মাইক্রোফোন অনুমতি পাওয়া যায়নি। আপনি যেকোনো সময় সেফ ডেমো ব্যবহার করতে পারেন।',
+    inRaga: '✓ রাগের শুদ্ধ স্বর',
+    outOfRaga: '⚠ রাগের বাইরের স্বর',
+    stabilityLabel: 'কণ্ঠ স্থিরতা',
+  },
+  hi: {
+    eyebrow: 'एआई सिंगिंग गुरु · रियल-टाइम सुर, राग व स्वर स्थिरता विश्लेषण',
+    title: 'एआई वोकल गुरु एवं लाइव स्वर-सुर विश्लेषक',
+    lead: '100% ब्राउज़र-लोकल YIN पिच विश्लेषण — रियल-टाइम राग स्वर जाँच, स्वर स्थिरता स्कोर और हिंदी, बंगाली व अंग्रेज़ी में रियाज़ मार्गदर्शन। माइक्रोफ़ोन केवल आपकी अनुमति से चालू होगा।',
+    enableMic: '🎙️ माइक्रोफ़ोन चालू कर स्वर जाँचें',
+    stopMic: '⏹️ माइक्रोफ़ोन बंद करें',
+    startDemo: '✨ सेफ डेमो विश्लेषण (बिना माइक)',
+    stopDemo: '⏹️ डेमो बंद करें',
+    logProgress: '💾 रियाज़ प्रगति सहेजें',
+    tonicLabel: 'स्केल (सा):',
+    micOff: 'माइक्रोफ़ोन बंद है। चालू करने के लिए नीचे क्लिक करें।',
+    micLive: 'लाइव YIN सुर विश्लेषण सक्रिय — स्थिर सा, रे, ग, प गाएँ...',
+    micUnavailable: 'इस ब्राउज़र में माइक्रोफ़ोन उपलब्ध नहीं है। नीचे सेफ डेमो आज़माएँ।',
+    micDenied: 'माइक्रोफ़ोन की अनुमति नहीं मिली। आप कभी भी सेफ डेमो उपयोग कर सकते हैं।',
+    inRaga: '✓ राग का मान्य स्वर',
+    outOfRaga: '⚠ राग से बाहर का स्वर',
+    stabilityLabel: 'स्वर स्थिरता',
+  },
+}
+
 export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bpm, onSessionLogged }) {
+  const t = GURU_COPY[lang] || GURU_COPY.en
   const [micActive, setMicActive] = useState(false)
   const [demoActive, setDemoActive] = useState(false)
-  const [statusMsg, setStatusMsg] = useState('Microphone is OFF. Click below to grant explicit permission.')
+  const [statusMsg, setStatusMsg] = useState(t.micOff)
   const [reading, setReading] = useState(null)
   const [rangeStats, setRangeStats] = useState({ minHz: null, maxHz: null })
   const [samples, setSamples] = useState([])
@@ -47,7 +107,16 @@ export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bp
     setDemoActive(false)
   }
 
-  useEffect(() => () => stopAll(), [])
+  useEffect(() => {
+    const onVis = () => {
+      if (document.hidden) stopAll()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      document.removeEventListener('visibilitychange', onVis)
+      stopAll()
+    }
+  }, [])
 
   const pushReading = (info) => {
     if (!info) return
@@ -109,10 +178,10 @@ export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bp
 
       const loop = () => {
         analyser.getFloatTimeDomainData(buf)
-        const freq = detectPitchAutocorrelation(buf, ctx.sampleRate)
-        if (freq > 0) {
+        const { freq, confidence } = detectPitchYin(buf, ctx.sampleRate)
+        if (freq > 0 && confidence >= 0.65) {
           const info = analyzeFrequencyToSwara(freq, tonicSa)
-          pushReading(info)
+          if (info) pushReading({ ...info, confidence })
         }
         rafRef.current = requestAnimationFrame(loop)
       }
@@ -146,6 +215,8 @@ export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bp
     : 0
 
   const vocalRange = classifyVocalRange(rangeStats.minHz, rangeStats.maxHz)
+  const stability = computeVocalStability(samples)
+  const ragaCheck = reading ? evaluateSwaraInRaga(reading.swara.semitone, ragaId) : null
   const coachingText = generateRiyazRecommendation({
     avgAccuracy: samples.length > 0 ? avgAccuracy : 0,
     avgCents,
@@ -174,40 +245,38 @@ export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bp
   return (
     <section id="ai-guru" className="kma-section">
       <div className="kma-wrap">
-        <p className="kma-eyebrow">AI SINGING GURU · REAL-TIME PITCH, SWARA, TAAL &amp; LAYA ANALYSIS</p>
-        <h2 className="kma-h2">AI Vocal Guru &amp; Live Swara Pitch Analyzer</h2>
-        <p className="kma-lead">
-          100% browser-local real-time autocorrelation pitch analysis with Bengali, Hindi, and English Riyaz recommendations. Microphone activates <strong>only</strong> when you click Enable.
-        </p>
+        <p className="kma-eyebrow">{t.eyebrow}</p>
+        <h2 className="kma-h2">{t.title}</h2>
+        <p className="kma-lead">{t.lead}</p>
 
         <div className="kma-card" style={{ marginBottom: 18 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
               {!micActive ? (
                 <button type="button" className="kma-btn kma-btn-gold" onClick={startMicrophone}>
-                  🎙️ Enable Microphone &amp; Analyze Voice
+                  {t.enableMic}
                 </button>
               ) : (
                 <button type="button" className="kma-btn kma-btn-pink" onClick={stopAll}>
-                  ⏹️ Stop Microphone
+                  {t.stopMic}
                 </button>
               )}
               {!demoActive ? (
                 <button type="button" className="kma-btn kma-btn-ghost" onClick={startDemoSweep}>
-                  ✨ Safe Demo Analysis (No Mic)
+                  {t.startDemo}
                 </button>
               ) : (
                 <button type="button" className="kma-btn kma-btn-ghost" onClick={stopAll}>
-                  ⏹️ Stop Demo
+                  {t.stopDemo}
                 </button>
               )}
               <button type="button" className="kma-chip" onClick={saveSession}>
-                💾 Log Riyaz Progress
+                {t.logProgress}
               </button>
             </div>
 
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '0.82rem', color: '#fde68a' }}>
-              Tonic Sa:
+              {t.tonicLabel}
               <select
                 value={tonicSa}
                 onChange={(e) => onChangeTonic(Number(e.target.value))}
@@ -228,7 +297,11 @@ export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bp
               <div className="kma-metric-val">
                 {reading ? `${reading.swara.en} (${lang === 'bn' ? reading.swara.bn : lang === 'hi' ? reading.swara.hi : reading.swara.full})` : '—'}
               </div>
-              <div className="kma-metric-sub">{reading ? reading.octaveLabel : 'Awaiting voice'}</div>
+              <div className="kma-metric-sub">
+                {reading
+                  ? `${reading.octaveLabel} · ${ragaCheck?.isAllowed ? t.inRaga : t.outOfRaga}`
+                  : 'Awaiting voice'}
+              </div>
             </div>
             <div className="kma-metric">
               <div className="kma-metric-label">PITCH &amp; DEVIATION</div>
@@ -238,9 +311,11 @@ export default function AiSingingGuru({ lang, tonicSa, onChangeTonic, ragaId, bp
               </div>
             </div>
             <div className="kma-metric">
-              <div className="kma-metric-label">SINGING ACCURACY</div>
-              <div className="kma-metric-val">{samples.length ? `${avgAccuracy}%` : '—'}</div>
-              <div className="kma-metric-sub">Laya Target: {bpm} BPM</div>
+              <div className="kma-metric-label">{t.stabilityLabel}</div>
+              <div className="kma-metric-val">{samples.length ? `${avgAccuracy}% · ${stability.stabilityScore}` : '—'}</div>
+              <div className="kma-metric-sub">
+                {samples.length >= 3 ? `Jitter ±${stability.jitterCents}c · ${bpm} BPM` : `Laya Target: ${bpm} BPM`}
+              </div>
             </div>
             <div className="kma-metric">
               <div className="kma-metric-label">VOCAL RANGE</div>
